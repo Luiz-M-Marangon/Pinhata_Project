@@ -1,0 +1,27 @@
+{
+  "quando": "2026-11-27T05:18:29.905Z",
+  "status": 200,
+  "modelo": "gemma4:e4b",
+  "format": "json",
+  "opcoes": {
+    "temperature": 0,
+    "num_predict": 4096,
+    "num_ctx": 8192
+  },
+  "prompt": "Você é um analista de dados. Explique em português do Brasil o que representa a tabela ITENSSERVICO de um banco Firebird e o que significa cada coluna.\nContexto do sistema: não informado\nRelacionamentos: nenhum declarado\nColunas (nome, tipo e valores de uma amostra de 0 linha(s); só colunas classificadas como seguras têm valores):\n- ID_ROMANEIO INTEGER CHAVE PRIMÁRIA | sem valores na amostra\n- ITEM INTEGER CHAVE PRIMÁRIA | sem valores na amostra\n- DESCRICAO VARCHAR(60) | sem valores na amostra\n- UNITARIO DOUBLE PRECISION | sem valores na amostra\n- QUANTIDADE DOUBLE PRECISION | sem valores na amostra\n- PESSOAS INTEGER | sem valores na amostra\n- UNIDADE CHAR(6) | sem valores na amostra\n- FUNCIONARIO VARCHAR(60) | sem valores na amostra\n- CODSERVICO INTEGER | sem valores na amostra\n- DESC_ADICIONAL BLOB SUB_TYPE TEXT | valores não enviados (binário)\n- DESCONTO DOUBLE PRECISION | sem valores na amostra\n- CUSTOATUAL DOUBLE PRECISION | sem valores na amostra\n- CODPESSOA INTEGER | sem valores na amostra\n\nRegras:\n- Baseie-se apenas nos nomes, tipos, relacionamentos e valores mostrados. Não invente regras de negócio.\n- Quando os valores parecerem códigos (ex.: S/N, 1/2/3), diga o significado provável de cada código.\n- Se não for possível deduzir o significado, comece a descrição com \"Incerto:\" e use confiança \"baixa\".\n- Use as descrições já escritas pelo usuário como verdade.\n- Seja breve: no máximo 20 palavras por coluna.\nResponda somente com JSON, exatamente neste formato, com todas as colunas:\n{\"tabela\":{\"descricao\":\"...\",\"confianca\":\"alta|media|baixa\"},\"colunas\":{\"NOME_DA_COLUNA\":{\"descricao\":\"...\",\"confianca\":\"alta|media|baixa\"}}}",
+  "resposta": "{\n  \"tabela\": {\n    \"descricao\": \"Tabela que armazena os detalhes de itens ou serviços específicos dentro de um documento ou romaneio.\",\n    \"confianca\": \"alta\"\n  },\n  \"colunas\": {\n    \"ID_ROMANEIO\": {\n      \"descricao\": \"Identificador único do documento ou romaneio ao qual o item pertence.\",\n      \"confianca\": \"alta\"\n    },\n    \"ITEM\": {\n      \"descricao\": \"Número sequencial ou identificador do item dentro do romaneio.\",\n      \"confianca\": \"alta\"\n    },\n    \"DESCRICAO\": {\n      \"descricao\": \"Descrição detalhada do item ou serviço fornecido.\",\n      \"confianca\": \"alta\"\n    },\n    \"UNITARIO\": {\n      \"descricao\": \"Valor unitário do item ou serviço.\",\n      \"confianca\": \"alta\"\n    },\n    \"QUANTIDADE\": {\n      \"descricao\": \"Quantidade do item ou serviço.\",\n      \"confianca\": \"alta\"\n    },\n    \"PESSOAS\": {\n      \"descricao\": \"Número de pessoas associadas a este item/serviço.\",\n      \"confianca\": \"media\"\n    },\n    \"UNIDADE\": {\n      \"descricao\": \"Unidade de medida do item (ex: UN, KG).\",\n      \"confianca\": \"alta\"\n    },\n    \"FUNCIONARIO\": {\n      \"descricao\": \"Nome ou identificador do funcionário responsável pelo item.\",\n      \"confianca\": \"alta\"\n    },\n    \"CODSERVICO\": {\n      \"descricao\": \"Código que identifica o tipo de serviço prestado.\",\n      \"confianca\": \"alta\"\n    },\n    \"DESC_ADICIONAL\": {\n      \"descricao\": \"Descrição adicional ou notas sobre o item/serviço (dados binários).\",\n      \"confianca\": \"alta\"\n    },\n    \"DESCONTO\": {\n      \"descricao\": \"Valor do desconto aplicado ao item.\",\n      \"confianca\": \"alta\"\n    },\n    \"CUSTOATUAL\": {\n      \"descricao\": \"Custo ou preço atual do item/serviço.\",\n      \"confianca\": \"alta\"\n    },\n    \"CODPESSOA\": {\n      \"descricao\": \"Código que identifica a pessoa associada ao item/serviço.\",\n      \"confianca\": \"alta\"\n    }\n  }\n}",
+  "final": {
+    "model": "gemma4:e4b",
+    "created_at": "2026-11-27T05:18:29.8975178Z",
+    "response": "",
+    "done": true,
+    "done_reason": "stop",
+    "total_duration": 22125532800,
+    "load_duration": 5371700,
+    "prompt_eval_count": 479,
+    "prompt_eval_cached_count": 0,
+    "prompt_eval_duration": 244869000,
+    "eval_count": 1718,
+    "eval_duration": 21845329000
+  }
+}

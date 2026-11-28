@@ -22,7 +22,7 @@
  * ========================================================================== */
 
 const http = require("http"), fs = require("fs"), path = require("path");
-const { Readable, Transform, pipeline } = require("stream");
+const { Transform, pipeline } = require("stream");
 
 // Carrega o arquivo .env da pasta deste arquivo (recurso do Node >= 20.12),
 // independentemente da pasta de onde o servidor foi iniciado. Se o arquivo
@@ -49,6 +49,13 @@ const MASK_SENSITIVE = String(process.env.DESC_MASK_SENSITIVE ?? "true").toLower
 // para investigar respostas vazias ou estranhas. Contém o esquema e a pergunta:
 // use só com banco de teste e desligue depois (AGENTS.md: minimizar logs de prompts).
 const DEBUG_PROMPT = String(process.env.DEBUG_PROMPT || "").toLowerCase() === "true";
+// Tempo máximo SEM receber nada do Ollama (segundos; 0 = sem limite). Na
+// interpretação (stream: false) o Ollama só responde quando termina a tabela
+// inteira; com o 15B isso pode passar de vários minutos.
+const OLLAMA_TIMEOUT_S = Math.max(0, Number(process.env.OLLAMA_TIMEOUT_S ?? 1800) || 0);
+// Quanto tempo o Ollama mantém o modelo carregado depois de cada chamada.
+// O padrão do Ollama (5m) pode descarregar o 15B no meio de uma interpretação longa.
+const OLLAMA_KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || "30m";
 
 const STATIC = { "/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js" };
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
@@ -60,6 +67,32 @@ let fbSchema = null;
 
 const send = (res, code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(ok => { let b = ""; req.on("data", c => b += c); req.on("end", () => ok(b)); });
+
+// Chamada ao Ollama com o módulo http do Node, e NÃO com fetch: o fetch do Node
+// (undici) desiste se a resposta não começar em 300 s (headersTimeout) e isso
+// derrubava a interpretação com o 15B, que só responde no fim de cada tabela.
+// Aqui o único limite é OLLAMA_TIMEOUT_S sem receber dados. "res" é a resposta ao
+// navegador: se ele desistir (botão Parar), a chamada ao Ollama é cancelada.
+function ollamaRequest(payload, res) {
+  const u = new URL(OLLAMA_BASE_URL.replace(/\/+$/, "") + "/api/generate");
+  const lib = u.protocol === "https:" ? require("https") : http;
+  const body = JSON.stringify(payload);
+  return new Promise((ok, no) => {
+    const rq = lib.request(u, { method: "POST", headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) } }, ok);
+    rq.on("error", no);
+    if (OLLAMA_TIMEOUT_S) rq.setTimeout(OLLAMA_TIMEOUT_S * 1000, () => rq.destroy(Object.assign(new Error("timeout"), { code: "OLLAMA_TIMEOUT" })));
+    res.on("close", () => { if (!res.writableFinished) rq.destroy(); });
+    rq.end(body);
+  });
+}
+// Mensagens distintas para cada falha de conexão com o Ollama (AGENTS.md, seção 7).
+function ollamaErrMsg(err) {
+  if (err.code === "OLLAMA_TIMEOUT")
+    return `O Ollama não respondeu em ${OLLAMA_TIMEOUT_S} s (modelo grande ou máquina lenta). Aumente OLLAMA_TIMEOUT_S no .env ou interprete menos colunas por vez.`;
+  if (err.code === "ECONNRESET" || err.code === "EPIPE")
+    return "A conexão com o Ollama caiu durante a geração: o processo do Ollama pode ter fechado ou ficado sem memória. Veja o server.log do Ollama e tente de novo.";
+  return `Ollama indisponível em ${OLLAMA_BASE_URL}. Verifique se ele está em execução (ollama serve). (detalhe: ${err.code || err.message})`;
+}
 
 /* =============================================================================
  * CAMADA 1 — verificação da consulta antes de qualquer contato com o banco
@@ -422,18 +455,20 @@ http.createServer(async (req, res) => {
       // A janela de contexto é definida aqui (configuração do servidor), não no navegador.
       const payload = JSON.parse((await readBody(req)) || "{}");
       payload.options = { ...payload.options, num_ctx: OLLAMA_NUM_CTX };
+      payload.keep_alive ??= OLLAMA_KEEP_ALIVE; // mantém o modelo na memória entre as tabelas
       let r;
       try {
-        r = await fetch(OLLAMA_BASE_URL + "/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      } catch {
-        // Falha de conectividade (Ollama desligado ou endereço errado), diferente de modelo inexistente (404).
-        return send(res, 502, { error: `Ollama indisponível em ${OLLAMA_BASE_URL}. Verifique se ele está em execução (ollama serve).` });
+        r = await ollamaRequest(payload, res);
+      } catch (err) {
+        // Conexão recusada (Ollama desligado), tempo esgotado ou conexão caída: mensagens diferentes.
+        if (res.destroyed) return; // o navegador já desistiu (botão Parar)
+        return send(res, 502, { error: ollamaErrMsg(err) });
       }
-      res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json" });
+      res.writeHead(r.statusCode, { "Content-Type": r.headers["content-type"] || "application/json" });
       // pipeline (em vez de .pipe) trata erros do stream sem derrubar o servidor e,
       // se o navegador interromper (botão Parar), cancela também a geração no Ollama.
-      const etapas = [Readable.fromWeb(r.body)];
-      if (DEBUG_PROMPT) etapas.push(debugTap(payload, r.status));
+      const etapas = [r];
+      if (DEBUG_PROMPT) etapas.push(debugTap(payload, r.statusCode));
       return pipeline(...etapas, res, () => {});
     }
     // Endpoints da ferramenta. Erros caem no catch e viram mensagem em português.

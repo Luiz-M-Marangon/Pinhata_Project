@@ -343,7 +343,9 @@ function updateIaStatus(){
   if (!db) return;
   const n = { CONFIRMADA: 0, INFERIDA: 0, DESCONHECIDA: 0, PENDENTE: 0 };
   marked().forEach(t => [TBL, ...colsSel(t).map(col => col.name)].forEach(k => n[levelOf(t.name, k)]++));
-  const meta = ctx.interp ? `Última interpretação: ${ctx.interp.modelo}, ${new Date(ctx.interp.em).toLocaleString("pt-BR")}` : "";
+  const dur = ctx.interp && typeof ctx.interp.segundos === "number"
+    ? ` · tempo total: ${fmtSeg(ctx.interp.segundos)}${ctx.interp.situacao && ctx.interp.situacao !== "concluida" ? ` (${ctx.interp.situacao})` : ""}` : "";
+  const meta = ctx.interp ? `Última interpretação: ${ctx.interp.modelo}, ${new Date(ctx.interp.em).toLocaleString("pt-BR")}${dur}` : "";
   $("interp-meta").textContent = step === "sel" ? "" : meta;
   $("ia-summary").textContent = step === "sel" ? "" :
     `Nas selecionadas: ${n.CONFIRMADA} confirmada(s) · ${n.INFERIDA} inferida(s) aguardando confirmação · ${n.DESCONHECIDA} desconhecida(s) · ${n.PENDENTE} pendente(s).`;
@@ -419,13 +421,44 @@ function parseComments(txt){
   }
   return out;
 }
+// Pede a resposta em streaming e junta os pedaços: devolve o mesmo formato de
+// stream: false ({ response, done_reason, ... }). Com stream: false o Ollama só
+// responde no fim; com o 15B isso passava de 300 s e a conexão era encerrada
+// (pelo fetch do Node no proxy ou pelo próprio navegador). Em streaming chegam
+// dados a cada token e a conexão não fica parada.
 async function ollamaJSON(body, signal){
-  const res = await fetch("/ollama/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, signal, body: JSON.stringify(body) });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(res.status === 404
-    ? `Modelo "${body.model}" não encontrado no Ollama. Veja os nomes com "ollama list" ou instale com "ollama pull ${body.model}".`
-    : d.error || "Erro " + res.status);
-  return d;
+  const res = await fetch("/ollama/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, signal, body: JSON.stringify({ ...body, stream: true }) });
+  if (!res.ok){
+    const d = await res.json().catch(() => ({}));
+    throw new Error(res.status === 404
+      ? `Modelo "${body.model}" não encontrado no Ollama. Veja os nomes com "ollama list" ou instale com "ollama pull ${body.model}".`
+      : d.error || "Erro " + res.status);
+  }
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = "", texto = "", ultima = {};
+  const linha = l => {
+    if (!l.trim()) return;
+    const m = JSON.parse(l);
+    if (m.error) throw new Error(m.error); // erro do Ollama no meio da geração (ex.: processo caiu)
+    texto += m.response || "";
+    ultima = m;
+  };
+  const caiu = "A conexão com o Ollama caiu antes do fim da resposta. Tente de novo; se repetir, veja o server.log do Ollama (pode ter faltado memória).";
+  try{
+    for (;;){
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const partes = buf.split("\n"); buf = partes.pop();
+      partes.forEach(linha);
+    }
+  }catch(err){
+    if (err.name === "AbortError" || !(err instanceof TypeError)) throw err; // botão Parar ou erro do próprio Ollama
+    throw new Error(caiu); // leitura interrompida: não é o servidor da ferramenta que está fora do ar
+  }
+  linha(buf + dec.decode());
+  if (!ultima.done) throw new Error(caiu);
+  return { ...ultima, response: texto };
 }
 // Aplica uma interpretação a um campo, sem nunca sobrescrever o que já está CONFIRMADO.
 function applyInterp(t, k, txt, conf){
@@ -533,7 +566,10 @@ async function runInterpretation(){
   store.set(ctxKey, ctx);
   setStep("run");
   renderContext();
-  await interpret(tables);
+  const r = await interpret(tables);
+  // Tempo total da contextualização (todas as tabelas), guardado no contexto:
+  // aparece na tela de revisão e vai junto no JSON exportado (útil para o TCC).
+  if (r){ ctx.interp.segundos = r.segundos; ctx.interp.situacao = r.situacao; store.set(ctxKey, ctx); }
   setStep("rev");
 }
 
@@ -544,7 +580,9 @@ async function interpret(tables){
   $("ia-all").disabled = true; $("ia-stop").hidden = false;
   const st = $("ia-status"), falhas = [], abrir = new Set(), model = interpModel();
   const fn = usesSQLCoder() ? interpretSQLCoder : interpretTable;
-  let total = 0, feitas = 0;
+  let total = 0, feitas = 0, situacao = "concluida";
+  const t0 = performance.now(); // cronômetro: tempo de relógio da interpretação inteira
+  const seg = () => (performance.now() - t0) / 1000;
   try{
     for (const t of tables){
       st.textContent = `Interpretando ${feitas + 1} de ${tables.length}: ${t.name} (com ${model})… A primeira chamada é mais lenta: o modelo é carregado na memória.`;
@@ -558,16 +596,21 @@ async function interpret(tables){
       feitas++;
       renderContext(abrir);
     }
-    st.textContent = `Concluído: ${total} interpretação(ões) em ${feitas} tabela(s). Confirme, corrija ou descarte as marcadas como INFERIDA.` +
+    if (falhas.length) situacao = "com falhas";
+    st.textContent = `Concluído em ${fmtSeg(seg())}: ${total} interpretação(ões) em ${feitas} tabela(s). Confirme, corrija ou descarte as marcadas como INFERIDA.` +
       (falhas.length ? ` Falhas: ${falhas.join(" | ")}` : "");
     if (falhas.length) toast("Algumas tabelas não foram interpretadas por completo.", "error");
   }catch(err){
-    st.textContent = err.name === "AbortError" ? `Interrompido. ${total} interpretação(ões) aplicadas em ${feitas} tabela(s).` : explain(err);
+    situacao = err.name === "AbortError" ? "interrompida" : "com erro";
+    st.textContent = err.name === "AbortError" ? `Interrompido após ${fmtSeg(seg())}. ${total} interpretação(ões) aplicadas em ${feitas} tabela(s).` : `${explain(err)} (após ${fmtSeg(seg())})`;
   }finally{
     renderContext(abrir);
     $("ia-all").disabled = false; $("ia-stop").hidden = true; iaCtrl = null;
   }
+  return { segundos: Math.round(seg() * 10) / 10, situacao };
 }
+// Segundos com uma casa decimal no formato brasileiro (ex.: "123,4 s").
+function fmtSeg(s){ return `${s.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`; }
 
 /* ---------- exportar / importar o contexto (JSON) ---------- */
 // O contexto (descrições, origens, seleção de tabelas/colunas e exemplos) fica
