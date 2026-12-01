@@ -197,7 +197,7 @@ dialog p.warn{color:#fbbf24}
 #dlg-ia{width:min(520px,calc(100vw - 40px))}
 .col-bulk>span{display:inline-flex;flex-wrap:wrap;gap:12px}
 
-/* erro de dialeto Firebird (semântica correta, sintaxe recusada) e tempos */
+/* erro de dialeto (semântica correta, sintaxe recusada) e tempos */
 .tiles{grid-template-columns:repeat(3,1fr)}
 .ev-filters{grid-template-columns:repeat(2,minmax(0,220px)) 1fr;align-items:end}
 .ev-check{display:flex;align-items:center;gap:6px;margin:0 0 9px;color:var(--mute);font-size:12.5px}
@@ -208,3 +208,12 @@ dialog p.warn{color:#fbbf24}
 .rev[aria-pressed=true][data-sem=dial]{border-color:#0ea5e9;color:#38bdf8;background:rgba(14,165,233,.12)}
 #gen-time{margin-left:8px}
 @media(max-width:767px){.tiles{grid-template-columns:repeat(2,1fr)}.ev-filters{grid-template-columns:1fr 1fr}.ev-check{grid-column:1/-1}}
+
+/* cenários A/B e nível da pergunta (etapa 9): 4 filtros + caixa "só dialeto" */
+.ev-filters{grid-template-columns:repeat(4,minmax(0,190px))}
+.ev-filters .ev-check{grid-column:1/-1;margin:0}
+.ask-opts{grid-template-columns:repeat(2,minmax(0,240px));margin:12px 0 0}
+.ev-cen{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+.ev-cen th,.ev-cen td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+.ev-cen th{color:var(--mute);font-weight:600}
+@media(max-width:767px){.ev-filters,.ask-opts{grid-template-columns:1fr 1fr}}

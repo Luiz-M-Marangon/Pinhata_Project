@@ -140,7 +140,8 @@ O `npm start` e o `npm install` funcionam na raiz (atalho para `versão1`) ou de
 
 - **Hipótese H1:** a contextualização (dicionário revisado) melhora a correção semântica do SQL gerado. O critério de aceite é definido com o orientador **antes** das medições.
 - **Hipótese H2:** as camadas de segurança impedem escrita e limitam o consumo de recursos, sem garantia absoluta.
-- **Cenário A:** esquema sem comentários. **Cenário B:** esquema com o dicionário revisado. Nos dois cenários as **mesmas tabelas e colunas** são enviadas: a seleção é feita uma vez, com o dicionário completo, e reutilizada; A apenas omite os comentários.
+- **Cenário A:** esquema sem comentários. **Cenário B:** esquema com o dicionário revisado. Nos dois cenários as **mesmas tabelas e colunas** são enviadas: a seleção é feita uma vez, com o dicionário completo, e reutilizada; A apenas omite os comentários. Os **exemplos** pergunta→SQL ficam **fora dos dois cenários** (decisão do autor, 30/11/2026); continuam valendo no "uso normal".
+- **Na ferramenta:** na tela Perguntar, escolha o **Cenário da avaliação** (Uso normal, A ou B) e o **Nível da pergunta**. Na primeira geração da pergunta em A ou B, as tabelas e colunas enviadas ficam **fixadas** para aquela pergunta (guardadas no contexto, exportado no JSON) e são reutilizadas no outro cenário, mesmo que as marcações mudem depois. "Refazer a seleção fixada" apaga essa escolha (use só antes de medir). A tela de avaliação mostra os totais de cada modelo por cenário e filtra por cenário e nível; o CSV traz `cenario`, `nivel` e `colunas_enviadas`.
 - **Modelos:** `sqlcoder:7b` e `sqlcoder:15b`, `temperature: 0`.
 - **Perguntas:** níveis simples, intermediário e complexo, incluindo filtros, agregações, datas, junções, ambiguidades e perguntas impossíveis com o esquema. Cada pergunta tem uma **consulta de referência** escrita e executada no banco antes das medições.
 - **Métricas** sobre o SQL **original** do modelo: sintaxe aceita pelo banco, resultado igual ao da referência (regras de comparação: colunas, ordem, duplicatas, nulos, conjunto vazio), abstenção correta ("I do not know" em pergunta impossível), abstenção indevida e tempo de geração. Sempre com denominadores.
@@ -211,7 +212,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Prompts sem regras do Firebird | Concluído (30/11); texto final das instruções é decisão do autor |
 | Lista de "erro de dialeto" da avaliação adaptada | Concluído (30/11) |
 | Interface: campo Schema, porta 5432, contexto por banco e schema | Concluído (30/11); demais textos da tela na etapa 11 |
-| Cenários A/B com as mesmas tabelas | Pendente |
+| Cenários A/B com as mesmas tabelas | Concluído (30/11); exemplos fora dos dois cenários (decisão do autor) |
 | Testes de ponta a ponta e bateria de avaliação | Pendente |
 
 O passo a passo técnico de cada item está no `AGENTS.md` (seção 12). A versão Firebird fica preservada no Git (tag `firebird-final`).

@@ -122,7 +122,25 @@
     <div class="card-head"><label for="q">Qual é a sua pergunta?</label></div>
     <div class="card-body">
      <textarea id="q" rows="4" placeholder="Ex.: Quais clientes abriram mais de 3 chamados este ano?"></textarea>
+     <!-- Medições do TCC (H1): A e B enviam as mesmas tabelas e colunas; A sem comentários; exemplos fora dos dois -->
+     <div class="ev-filters ask-opts">
+      <div><label for="cenario">Cenário da avaliação</label>
+       <select id="cenario">
+        <option value="">Uso normal (com exemplos)</option>
+        <option value="A">Cenário A · sem descrições</option>
+        <option value="B">Cenário B · com dicionário</option>
+       </select></div>
+      <div><label for="nivel">Nível da pergunta</label>
+       <select id="nivel">
+        <option value="">Não informado</option>
+        <option value="simples">Simples</option>
+        <option value="intermediaria">Intermediária</option>
+        <option value="complexa">Complexa</option>
+        <option value="impossivel">Impossível</option>
+       </select></div>
+     </div>
      <p id="used" class="hint" aria-live="polite"></p>
+     <p class="hint" id="sel-fix" hidden><button class="link" id="sel-reset" type="button">Refazer a seleção fixada desta pergunta</button> (use só antes de medir: A e B devem usar a mesma seleção)</p>
      <div class="actions">
       <small>Ctrl + Enter para gerar</small>
       <div>
@@ -197,6 +215,8 @@
      <div class="ev-filters">
       <div><label for="ev-model">Modelo</label><select id="ev-model"></select></div>
       <div><label for="ev-cat">Situação</label><select id="ev-cat"></select></div>
+      <div><label for="ev-cen">Cenário</label><select id="ev-cen"><option value="">Todos</option><option value="A">A · sem descrições</option><option value="B">B · com dicionário</option><option value="-">Uso normal</option></select></div>
+      <div><label for="ev-niv">Nível</label><select id="ev-niv"><option value="">Todos</option><option value="simples">Simples</option><option value="intermediaria">Intermediária</option><option value="complexa">Complexa</option><option value="impossivel">Impossível</option><option value="-">Não informado</option></select></div>
       <label class="ev-check"><input type="checkbox" id="ev-dial"> Só erros de dialeto (marcados ou prováveis)</label>
      </div>
      <div class="table-wrap ev-wrap"><table id="ev-table"></table></div>

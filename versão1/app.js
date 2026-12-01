@@ -685,22 +685,30 @@ const oneLine = s => s.replace(/\s+/g, " ").trim();
 // Tabelas marcadas que têm ao menos uma coluna marcada.
 const marked = () => db.tables.filter(t => tctx(t.name).include && t.columns.some(col => !tctx(t.name).skip[col.name]));
 
-function buildSchema(tables = marked()){
+// Opções (etapa 9, cenários da avaliação):
+//   comments: false -> Cenário A: nenhum comentário (contexto do projeto,
+//     descrição de tabela e de coluna); o resto do DDL é idêntico ao do B.
+//   cols: { tabela: [colunas] } -> usa estas colunas em vez das marcadas na tela
+//     (seleção fixada da pergunta, a mesma nos dois cenários).
+function buildSchema(tables = marked(), opts = {}){
+  const comments = opts.comments !== false;
+  const colsOf = t => opts.cols?.[t.name]
+    ? t.columns.filter(col => opts.cols[t.name].includes(col.name))
+    : t.columns.filter(col => !tctx(t.name).skip[col.name]); // só as colunas marcadas
   const out = [];
   // Colunas que realmente vão para o modelo (tabela enviada + coluna marcada),
   // no formato "TABELA(COLUNA)", igual ao campo fk lido do banco.
   const enviadas = new Set();
-  tables.forEach(t =>
-    t.columns.filter(col => !tctx(t.name).skip[col.name]).forEach(col => enviadas.add(`${t.name}(${col.name})`)));
-  if (ctx.project.trim()) out.push("-- Contexto do projeto: " + oneLine(ctx.project) + "\n");
+  tables.forEach(t => colsOf(t).forEach(col => enviadas.add(`${t.name}(${col.name})`)));
+  if (comments && ctx.project.trim()) out.push("-- Contexto do projeto: " + oneLine(ctx.project) + "\n");
   tables.forEach(t => {
     const c = tctx(t.name);
-    const cols = t.columns.filter(col => !c.skip[col.name]); // só as colunas marcadas
+    const cols = colsOf(t);
     if (!cols.length) return; // tabela sem nenhuma coluna marcada fica de fora
-    if (c.desc.trim()) out.push("-- Tabela " + t.name + ": " + oneLine(c.desc));
+    if (comments && c.desc.trim()) out.push("-- Tabela " + t.name + ": " + oneLine(c.desc));
     const items = cols.map(col => ({
       text: `${ident(col.name)} ${col.type}${col.pk ? " PRIMARY KEY" : ""}`,
-      note: oneLine(c.cols[col.name] || "")
+      note: comments ? oneLine(c.cols[col.name] || "") : ""
     }));
     // Só envia a chave estrangeira se a tabela/coluna de destino também for enviada.
     // Antes, um FK para uma tabela DESMARCADA (ex.: CADRECEBER -> CADPESSOA) ia no
@@ -796,6 +804,35 @@ function selectTables(question){
   return { tables: chosen.map(x => x.t), why: "escolhidas pela pergunta" };
 }
 
+// Seleção fixada da pergunta para os cenários A/B (etapa 9). A chave é a
+// pergunta normalizada (espaços e maiúsculas não importam). Guarda as tabelas
+// e, de cada uma, as colunas marcadas no momento: se a pessoa mudar as marcas
+// depois, A e B continuam recebendo o mesmo esquema. "Refazer" apaga a entrada.
+const selKey = q => oneLine(q).toLowerCase();
+function fixedSelection(question){
+  ctx.selecoes ||= {};
+  const f = ctx.selecoes[selKey(question)];
+  if (f){
+    const tables = Object.keys(f.cols).map(n => db.tables.find(t => t.name === n)).filter(Boolean);
+    if (tables.length === Object.keys(f.cols).length)
+      return { tables, cols: f.cols, why: `seleção fixada em ${new Date(f.em).toLocaleString("pt-BR")}, a mesma nos cenários A e B` };
+    toast("Uma tabela da seleção fixada não existe mais no banco: a seleção foi refeita.", "error");
+  }
+  const s = selectTables(question);
+  if (!s.tables.length) return s;
+  const cols = Object.fromEntries(s.tables.map(t => [t.name, t.columns.filter(col => !tctx(t.name).skip[col.name]).map(col => col.name)]));
+  ctx.selecoes[selKey(question)] = { cols, em: new Date().toISOString() };
+  store.set(ctxKey, ctx);
+  return { tables: s.tables, cols, why: `${s.why}; seleção fixada agora para os cenários A e B` };
+}
+function resetFixedSelection(){
+  const q = $("q").value.trim();
+  if (!q || !ctx.selecoes?.[selKey(q)]) return toast("Esta pergunta não tem seleção fixada.", "error");
+  delete ctx.selecoes[selKey(q)];
+  store.set(ctxKey, ctx);
+  toast("Seleção desta pergunta apagada: a próxima geração em A ou B fixa uma nova.", "success");
+}
+
 // Escolhe os exemplos PARECIDOS com a pergunta; empate fica com o mais recente.
 // Exemplos mostram ao modelo nomes e JOINs corretos deste banco, mas o modelo 7B
 // também copia os filtros deles: em uso real, um exemplo com CLIENTE = 'S' fez o
@@ -856,16 +893,28 @@ async function generate(){
   const question = $("q").value.trim();
   if (!question) return toast("Digite uma pergunta antes de gerar.", "error");
   if (!marked().length) return toast("Marque ao menos uma tabela (com colunas) em Conexão e contexto.", "error");
-  // Quais tabelas vão para o modelo: escolha automática pela pergunta ou todas as marcadas.
-  const sel = selectTables(question); // só as tabelas marcadas relacionadas à pergunta
+  // Cenário da avaliação (etapa 9): "" = uso normal; "A" = sem descrições; "B" = com dicionário.
+  const cen = $("cenario").value, nivel = $("nivel").value;
+  // Quais tabelas vão para o modelo: escolha automática pela pergunta. Nos
+  // cenários, a seleção é FIXADA por pergunta: na primeira geração (em A ou B)
+  // ela é calculada com o dicionário completo (selectTables usa as descrições
+  // mesmo no cenário A) e guardada com as colunas; depois é reutilizada, para A
+  // e B enviarem exatamente as mesmas tabelas e colunas. Fica no contexto
+  // (ctx.selecoes), que é exportado junto com o dicionário.
+  const sel = cen ? fixedSelection(question) : selectTables(question);
   if (!sel.tables.length){
-    $("used").textContent = "Nenhuma tabela marcada parece relacionada à pergunta. Cite o nome da tabela (ex.: CADRECEBER) ou descreva as tabelas em Conexão e contexto.";
+    $("used").textContent = "Nenhuma tabela marcada parece relacionada à pergunta. Cite o nome da tabela (ex.: clientes) ou descreva as tabelas em Conexão e contexto.";
     return toast("Nenhuma tabela relacionada à pergunta foi encontrada.", "error");
   }
-  const ex = pickExamples(question, sel.tables);
+  // Decisão do autor (30/11/2026): exemplos pergunta→SQL ficam fora dos dois cenários.
+  const ex = cen ? [] : pickExamples(question, sel.tables);
   $("used").textContent = `Tabelas enviadas ao modelo (${sel.why}): ${sel.tables.map(t => t.name).join(", ")}` +
-    ` · ${ex.length ? ex.length + " exemplo(s) parecido(s) incluído(s)" : "nenhum exemplo incluído"}`;
-  const schema = buildSchema(sel.tables);
+    (cen ? ` · Cenário ${cen} (${cen === "A" ? "sem descrições" : "com dicionário"}) · exemplos não são enviados nos cenários`
+      : ` · ${ex.length ? ex.length + " exemplo(s) parecido(s) incluído(s)" : "nenhum exemplo incluído"}`);
+  $("sel-fix").hidden = !cen;
+  const schema = buildSchema(sel.tables, { comments: cen !== "A", cols: sel.cols });
+  // Colunas enviadas, para conferir na avaliação que A e B receberam o mesmo esquema.
+  const colunas = sel.tables.map(t => `${t.name}(${(sel.cols?.[t.name] || t.columns.filter(col => !tctx(t.name).skip[col.name]).map(col => col.name)).join(", ")})`).join("; ");
 
   // Estimativa grosseira (~3 caracteres por token para DDL com nomes em maiúsculas
   // e comentários em português). Se o prompt + a resposta passarem da janela de
@@ -893,7 +942,8 @@ async function generate(){
   // Dados comuns do registro de avaliação desta geração. "ms" é o tempo total
   // percebido (do pedido ao fim da resposta); "loadMs" é a parte que o Ollama
   // gastou carregando o modelo na memória (load_duration, em nanossegundos).
-  const base = m => ({ q: question, m, tabelas: sel.tables.map(t => t.name).join(", "), exemplos: ex.length,
+  const base = m => ({ q: question, m, tabelas: sel.tables.map(t => t.name).join(", "), colunas, exemplos: ex.length,
+    cenario: cen || null, nivel: nivel || null,
     ms: Math.round(performance.now() - t0), loadMs: fim?.load_duration != null ? Math.round(fim.load_duration / 1e6) : null });
   try{
     const model = $("model").value || "sqlcoder:7b"; // lido a cada geração: trocar o modelo não exige reconectar
@@ -1160,6 +1210,9 @@ function saveAsExample(){
 //          outro banco que o PostgreSQL não aceita (SELECT FIRST/TOP, CONTAINING,
 //          DATEDIFF, crases...). Só vale para SQL recusado ou que falhou na execução.
 //   ms   : tempo total da geração (ms); loadMs: parte gasta carregando o modelo
+//   cenario: null (uso normal) | "A" (sem descrições) | "B" (com dicionário)
+//   nivel  : null | "simples" | "intermediaria" | "complexa" | "impossivel"
+//   colunas: tabelas e colunas enviadas, "tabela(col1, col2); ..." (conferência A × B)
 // A sintaxe registrada é a do SQL como o modelo gerou: só a conferência
 // automática logo após a geração conta, e nunca depois de o SQL ser editado.
 // Não são registradas: gerações interrompidas pelo usuário e falhas de ambiente
@@ -1228,6 +1281,7 @@ function dialectHints(r){
 }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
+const NIVEIS = { simples: "simples", intermediaria: "intermediária", complexa: "complexa", impossivel: "impossível" };
 const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incompleto)", vazio: "O modelo não escreveu SQL", nao_sei: 'O modelo respondeu "I do not know"' };
 
 // Situação de cada registro, em categorias que não se sobrepõem (barra empilhada).
@@ -1295,7 +1349,14 @@ function renderEval(){
       const v = s.cats[c.k], w = v / s.total * 100;
       return `<div class="seg${c.dark ? " dark" : ""}" style="flex:${v} 1 0;background:${c.color}" data-tip="${esc(`${c.label}: ${v} de ${s.total} (${pct(v, s.total)})`)}" aria-label="${esc(`${c.label}: ${v}`)}">${w >= 8 ? v : ""}</div>`;
     }).join("");
-    return `<div class="ev-model">${head}<div class="tiles">${tiles}</div><div class="bar" role="img" aria-label="${esc(modelLabel(m) + ": " + CATS.map(c => `${c.label} ${s.cats[c.k]}`).join(", "))}">${segs}</div></div>`;
+    // Totais do modelo por cenário (H1: A sem descrições × B com dicionário).
+    // Sempre com denominadores; "Uso normal" agrupa as gerações fora das medições.
+    const porCen = [["A", "A · sem descrições"], ["B", "B · com dicionário"], [null, "Uso normal"]]
+      .map(([k, label]) => [label, evalStats(list.filter(r => (r.cenario || null) === k))]).filter(([, x]) => x.total);
+    const cenTable = list.some(r => r.cenario) ? `<table class="ev-cen"><thead><tr><th>Cenário</th><th>Perguntas</th><th>Sintaxe correta</th><th>Semântica correta</th><th>Retornaram erro</th><th>Tempo médio</th></tr></thead><tbody>` +
+      porCen.map(([label, x]) => `<tr><td>${label}</td><td>${x.total}</td><td>${x.sintOk} (${pct(x.sintOk, x.total)})</td><td>${x.semOk} (${pct(x.semOk, x.total)}) · ${x.pend} pendente(s)</td><td>${x.erros} (${pct(x.erros, x.total)})</td><td>${x.tAvg != null ? secs(x.tAvg) : "–"}</td></tr>`).join("") +
+      `</tbody></table>` : "";
+    return `<div class="ev-model">${head}<div class="tiles">${tiles}</div><div class="bar" role="img" aria-label="${esc(modelLabel(m) + ": " + CATS.map(c => `${c.label} ${s.cats[c.k]}`).join(", "))}">${segs}</div>${cenTable}</div>`;
   }).join("");
 
   // Filtros da tabela (mantém a escolha ao redesenhar).
@@ -1305,7 +1366,9 @@ function renderEval(){
   fm.value = [...fm.options].some(o => o.value === vm) ? vm : "";
   fc.value = vc || "";
   const soDial = $("ev-dial").checked; // erros de dialeto: marcados ou prováveis
+  const fcen = $("ev-cen").value, fniv = $("ev-niv").value; // "-" = sem cenário / nível não informado
   const rows = all.filter(r => (!fm.value || r.m === fm.value) && (!fc.value || catOf(r) === fc.value)
+    && (!fcen || (r.cenario || "-") === fcen) && (!fniv || (r.nivel || "-") === fniv)
     && (!soDial || r.sem === "dial" || (rejected(r) && !r.sem && dialectHints(r).length)));
   $("ev-empty").hidden = all.length > 0;
   $("ev-empty").textContent = "Nenhuma pergunta registrada ainda. Gere SQL na tela Perguntar: cada geração entra aqui com o modelo usado.";
@@ -1333,10 +1396,12 @@ function renderEval(){
         r.semNota ? "Observação: " + r.semNota : "",
         r.ms != null ? `Tempo de geração: ${secs(r.ms)}${r.loadMs != null ? ` (carregamento do modelo: ${secs(Math.min(r.loadMs, r.ms))})` : ""}` : "",
         dh.length ? "Sintaxe de outro banco que o PostgreSQL não aceita: " + dh.join(", ") : "",
-        r.tabelas ? "Tabelas enviadas: " + r.tabelas : ""
+        r.cenario ? `Cenário ${r.cenario} (${r.cenario === "A" ? "sem descrições" : "com dicionário"})` : "",
+        r.nivel ? "Nível: " + (NIVEIS[r.nivel] || r.nivel) : "",
+        r.colunas ? "Colunas enviadas: " + r.colunas : r.tabelas ? "Tabelas enviadas: " + r.tabelas : ""
       ].filter(Boolean);
       const cls = r.sem === "dial" ? "hl-dial" : (rejected(r) && !r.sem && dh.length) ? "hl-dial-sug" : "";
-      return `<tr class="${cls}"><td class="nw">${dt(r.ts)}</td><td class="nw">${esc(modelLabel(r.m))}</td>
+      return `<tr class="${cls}"><td class="nw">${dt(r.ts)}</td><td class="nw">${esc(modelLabel(r.m))}${r.cenario ? `<br><span class="mini">cenário ${r.cenario}</span>` : ""}</td>
         <td><details><summary>${esc(r.q)}</summary>${r.sql ? `<code>${esc(r.sql)}</code>` : ""}${r.editado && r.sqlFinal && r.sqlFinal !== r.sql ? `<p>SQL executado após edição:</p><code>${esc(r.sqlFinal)}</code>` : ""}${det.map(d => `<p>${esc(d)}</p>`).join("")}</details></td>
         <td class="nw">${r.ms != null ? secs(r.ms) : "–"}</td><td>${sint}</td><td>${sem}</td><td><button class="link" type="button" data-evdel="${r.id}">remover</button></td></tr>`;
     }).join("") + "</tbody>" : "";
@@ -1367,7 +1432,8 @@ function setSem(id, v){
 function exportEval(){
   const all = evalAll();
   if (!all.length) return toast("Não há registros para exportar.", "error");
-  const cols = [["data", r => r.ts], ["banco", r => r.banco], ["modelo", r => r.m], ["pergunta", r => r.q], ["tabelas_enviadas", r => r.tabelas],
+  const cols = [["data", r => r.ts], ["banco", r => r.banco], ["modelo", r => r.m], ["cenario", r => r.cenario || ""], ["nivel", r => r.nivel || ""],
+    ["pergunta", r => r.q], ["tabelas_enviadas", r => r.tabelas], ["colunas_enviadas", r => r.colunas || ""],
     ["exemplos", r => r.exemplos], ["tempo_geracao_ms", r => r.ms], ["carregamento_modelo_ms", r => r.loadMs], ["geracao", r => r.gen], ["sintaxe", r => r.sint], ["mensagem_banco", r => r.sintMsg],
     ["execucao", r => r.exec], ["linhas", r => r.linhas], ["mensagem_execucao", r => r.execMsg], ["editado", r => r.editado ? "sim" : "nao"],
     ["semantica", r => r.sem], ["provavel_dialeto", r => dialectHints(r).join(", ")], ["observacao", r => r.semNota], ["situacao", r => CATS.find(c => c.k === catOf(r)).label],
@@ -1517,6 +1583,13 @@ $("ev-table").addEventListener("click", e => {
 $("ev-model").addEventListener("change", renderEval);
 $("ev-cat").addEventListener("change", renderEval);
 $("ev-dial").addEventListener("change", renderEval);
+$("ev-cen").addEventListener("change", renderEval);
+$("ev-niv").addEventListener("change", renderEval);
+// Cenário escolhido fica salvo no navegador (as medições costumam ser em série).
+$("cenario").value = store.get("t2s.cenario", "");
+$("sel-fix").hidden = !$("cenario").value;
+$("cenario").addEventListener("change", e => { store.set("t2s.cenario", e.target.value); $("sel-fix").hidden = !e.target.value; });
+$("sel-reset").onclick = resetFixedSelection;
 $("ev-export").onclick = exportEval;
 $("ev-clear").onclick = () => {
   if (!evalAll().length || !confirm("Apagar TODOS os registros da avaliação? Exporte o CSV antes se precisar deles.")) return;
