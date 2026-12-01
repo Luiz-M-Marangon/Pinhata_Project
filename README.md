@@ -201,7 +201,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 |---|---|
 | Versão Firebird preservada (tag `firebird-final`) e trabalho na branch `postgres` | Concluído (30/11) |
 | Banco do protótipo de ERP (`erp/01..03`) | Em construção pelo autor (30/11) |
-| Driver `pg` no lugar de `node-firebird` | Pendente |
+| Driver `pg` no lugar de `node-firebird` | Dependência trocada (30/11); o `server.js` passa a usá-la na etapa 2 |
 | Leitura do esquema pelo catálogo do PostgreSQL | Pendente |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Pendente |
 | Execução com cursor, limite de linhas e `statement_timeout` | Pendente |

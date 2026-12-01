@@ -110,6 +110,7 @@ Prazo: entrega do TCC em 04/12/2026. Faça uma etapa por vez, teste e só então
 - `versão1/package.json`: trocar `node-firebird` por `pg`; atualizar `name` e `description` (ex.: `text-to-sql-postgres`). Atualizar a `description` do `package.json` da raiz.
 - `npm install` em `versão1`.
 - **Aceite:** `node -e "require('pg')"` funciona dentro de `versão1`.
+- **Situação (30/11/2026): concluída.** `pg` 8.23.1 instalado (`^8.23.1`), `node-firebird` removido; nomes `text-to-sql-postgres` e versão 0.3.0. `node_modules/` saiu do Git (`.gitignore`); o `package-lock.json` continua versionado para reproduzir as versões. Até a etapa 2, o servidor sobe, mas conectar falha porque o `server.js` ainda carrega `node-firebird`.
 
 ### Etapa 2: `server.js`, conexão e acesso ao banco
 Substitua `fbRun`, `fbQuery`, `fbErrMsg` e `connectFirebird` (l. 141–163 e 274–287).

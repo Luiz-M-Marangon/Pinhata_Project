@@ -1,9 +1,9 @@
 {
-  "name": "text-to-sql-firebird",
-  "version": "0.2.0",
+  "name": "text-to-sql-postgres",
+  "version": "0.3.0",
   "private": true,
-  "description": "Ferramenta Text-to-SQL para Firebird 2.5 com SQLCoder via Ollama",
+  "description": "Ferramenta Text-to-SQL para PostgreSQL com SQLCoder via Ollama (protótipo de ERP)",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=20.12" },
-  "dependencies": { "node-firebird": "^1.1.0" }
+  "dependencies": { "pg": "^8.23.1" }
 }
