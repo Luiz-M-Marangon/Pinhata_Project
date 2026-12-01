@@ -207,7 +207,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Verificação da camada 1 (`assertReadable`) para PostgreSQL | Concluída (30/11); `npm test` em `versão1` (testes em `versão1/testes/`) |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
 | Execução com cursor, limite de linhas e `statement_timeout` | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
-| Erros do PostgreSQL traduzidos em dicas | Pendente |
+| Erros do PostgreSQL traduzidos em dicas | Implementada (30/11); testada com erros simulados, falta conferir no banco do protótipo |
 | Prompts sem regras do Firebird | Pendente |
 | Lista de "erro de dialeto" da avaliação adaptada | Pendente |
 | Cenários A/B com as mesmas tabelas | Pendente |

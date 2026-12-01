@@ -184,6 +184,7 @@ Substitua `fbFriendly` (l. 168–220) por uma tradução baseada em `err.code` (
 - `sampleTable` (l. 380–406): `SELECT ... LIMIT $n` (ou valor numérico validado), mantendo **todo** o filtro de privacidade.
 - Atualize mensagens "Conecte um Firebird" e o cabeçalho do arquivo.
 - **Aceite:** testes da etapa 10, item 5.
+- **Situação (30/11/2026): implementada, aceite parcial.** `fbFriendly` removido; `pgFriendly(err, q, prefixo)` traduz por SQLSTATE (os códigos acima e também `42702` coluna ambígua, `42804`/`22P02`/`22007`/`22008` tipo incompatível e `22012` divisão por zero), mostra linha, coluna e trecho a partir de `err.position` (descontando `PREFIXO_EXPLAIN`/`PREFIXO_CURSOR`), inclui `err.hint` e mantém a detecção de consulta cortada/parêntese sobrando. Classes de conexão, senha, recursos e tempo (08, 28, 3D, 53, 57) e erros de rede ficam com `pgErrMsg`. As dicas de dialeto aparecem na mensagem como **"Sintaxe de outro banco: ..."**: na etapa 8, `dialectHints` (app.js) deve reconhecer esse texto no lugar de "Firebird 2.5 não usa/tem". `sampleTable` usa `FROM "schema"."tabela" LIMIT $1`, com todo o filtro de privacidade. Cabeçalho e mensagens sem Firebird. Testes em `versão1/testes/mensagens.test.js` (erros simulados no formato do node-postgres): 9 testes. **Falta:** conferir as mensagens com erros reais do PostgreSQL.
 
 ### Etapa 8: `app.js`
 - **Prompt das perguntas** (`INSTRUCTIONS`, l. 664–674). Proposta (o texto final é decisão do autor, porque aparece no artigo):

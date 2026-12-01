@@ -1,22 +1,26 @@
 /* =============================================================================
- * Servidor da ferramenta Text-to-SQL — Firebird 2.5 + SQLCoder via Ollama
+ * Servidor da ferramenta Text-to-SQL — PostgreSQL + SQLCoder via Ollama
  * -----------------------------------------------------------------------------
  * Papel deste arquivo (a "API" da arquitetura do projeto):
  *   1. Servir a interface (index.html, styles.css, app.js).
- *   2. Conectar no Firebird informado na tela e ler o esquema (tabelas, colunas
- *      e chaves) que servirá de contexto para o modelo.
+ *   2. Conectar no PostgreSQL informado na tela e ler o esquema (tabelas,
+ *      colunas e chaves) do schema escolhido, que servirá de contexto ao modelo.
  *   3. Fazer proxy das chamadas ao Ollama (evita bloqueio de CORS no navegador).
- *   4. Validar e executar consultas com camadas de proteção (veja abaixo).
+ *   4. Conferir (EXPLAIN) e executar consultas com camadas de proteção (abaixo).
  *
  * Segurança: o SQL gerado pelo modelo é tratado como ENTRADA NÃO CONFIÁVEL.
- * São três camadas independentes — o SQL só chega ao banco se passar por todas:
+ * Camadas independentes — o SQL só chega ao banco se passar pela primeira, e o
+ * banco aplica as demais mesmo que algo escape dela:
  *   a) Verificação no servidor (assertReadable): aceita apenas UMA instrução
  *      começando com SELECT ou WITH, depois de remover comentários e neutralizar
- *      strings. Não é um parser SQL completo; é a primeira barreira.
+ *      strings; bloqueia comandos e funções perigosas. Não é um parser SQL
+ *      completo; é a primeira barreira.
  *   b) Transação READ ONLY: toda consulta roda em transação de somente leitura;
- *      o próprio PostgreSQL recusa qualquer comando de escrita. Junto com o
- *      usuário só com SELECT e o statement_timeout, é a garantia real.
- *   c) Limite de linhas: a execução devolve no máximo MAX_ROWS linhas.
+ *      o próprio PostgreSQL recusa qualquer comando de escrita.
+ *   c) Usuário do banco só com SELECT no schema do ERP (erp/03_permissoes.sql):
+ *      a proteção mais eficaz, configurada no banco.
+ *   d) Limites: statement_timeout em cada transação (PG_STATEMENT_TIMEOUT_MS) e
+ *      no máximo MAX_ROWS linhas por execução (cursor com FETCH).
  *
  * Uso individual: o servidor escuta apenas em 127.0.0.1 e guarda a conexão
  * informada na tela somente na memória — nenhuma credencial é gravada em disco.
@@ -238,61 +242,79 @@ function pgErrMsg(err) {
   return msg ? `${msg} (detalhe: ${detalhe})` : detalhe || "verifique servidor, porta, banco, usuário e senha";
 }
 
-// Traduz erros típicos do Firebird 2.5 em dicas acionáveis. O SQLCoder aprendeu
-// com vários bancos e costuma usar sintaxe de PostgreSQL/MySQL/SQLite; a dica
-// aponta o ajuste que a pessoa pode fazer na caixa de SQL antes de conferir de novo.
-function fbFriendly(err, q) {
-  const raw = pgErrMsg(err);
-  const m = raw.match(/Token unknown[^-]*-\s*line (\d+), column (\d+),\s*(.+)$/i);
-  let dica = null;
-  if (m) {
-    const linha = Number(m[1]), coluna = Number(m[2]);
-    const token = m[3].trim();
-    // Embrulho usado na validação/execução: a consulta ocupa as linhas 2..N+1,
-    // então o parêntese de fechamento do embrulho cai na linha N+2. Quando o
-    // Firebird reclama justamente desse parêntese, o problema está ANTES dele.
-    const linhaFecha = String(q).split("\n").length + 2;
-    const T = token.toUpperCase();
-    // Alguns erros apontam para o token SEGUINTE (ex.: LIMIT aponta para o número
-    // que vem depois). Nesses casos, olhamos a palavra imediatamente anterior à
-    // posição indicada, já convertida para a consulta original (linha 1 do
-    // embrulho é o "SELECT * FROM (", então a consulta começa na linha 2).
-    const linhasQ = String(q).split("\n");
-    const antes = (linhasQ[linha - 2] || "").slice(0, Math.max(0, coluna - 1));
-    const palavra = ((antes.match(/([A-Za-z_]+)\s*$/) || [])[1] || "").toUpperCase();
-    const limpa = stripForCheck(q);
-    const abre = (limpa.match(/\(/g) || []).length;
-    const fecha = (limpa.match(/\)/g) || []).length;
-    // Final "pendurado": termina em ponto, vírgula, operador ou palavra que exige
-    // continuação — sinal de que a geração foi cortada no meio.
-    const fim = limpa.trim().match(/(\.|,|=|<|>|\(|\b(?:select|from|where|and|or|not|on|join|by|having|in|like|between|as|distinct|first|skip|case|when|then|else))\s*$/i);
-    const temBool = /\b(true|false)\b/i.test(limpa);
-    const boolDica = "O Firebird 2.5 não tem tipo booleano: o modelo escreveu TRUE ou FALSE. Compare a coluna de flag com o valor real dela (ex.: 1, 0, 'S', 'N' — veja a descrição da coluna).";
-    if (token === ")" && linha === linhaFecha && fecha > abre)
-      dica = "Há um parêntese ')' sobrando no final da consulta. Remova-o e confira de novo.";
-    else if (token === ")" && linha === linhaFecha && (fim || abre > fecha))
-      dica = `A consulta parece incompleta (${fim ? `termina em "${fim[1]}"` : "tem parêntese '(' sem fechar"}). A geração pode ter sido cortada ou o modelo entrou em loop: complete o SQL na caixa ou gere de novo com menos tabelas marcadas.`;
-    else if (token === ")" && linha === linhaFecha && temBool)
-      dica = boolDica;
-    else if (token === ")" && linha === linhaFecha)
-      dica = "O Firebird não entendeu o final da consulta. Verifique se ela está completa e se não usa sintaxe de outros bancos (ex.: TRUE/FALSE, IS TRUE, NULLS LAST).";
-    else if (T === "ILIKE" || palavra === "ILIKE")
-      dica = "O Firebird 2.5 não tem ILIKE. Use UPPER(coluna) LIKE UPPER('%valor%') ou coluna CONTAINING 'valor'.";
-    else if (T === "LIMIT" || palavra === "LIMIT")
-      dica = "O Firebird 2.5 não usa LIMIT. Use SELECT FIRST n no início da consulta.";
-    else if (T === "OFFSET" || T === "FETCH" || palavra === "OFFSET" || palavra === "FETCH")
-      dica = "O Firebird 2.5 não usa OFFSET/FETCH (sintaxe do Firebird 3+). Use SELECT FIRST n SKIP m.";
-    else if (T === "OVER" || palavra === "OVER")
-      dica = "O Firebird 2.5 não tem funções de janela (OVER/PARTITION BY). Reformule com GROUP BY ou subconsultas.";
-    else if (T === ":" || T === "::")
-      dica = "O Firebird 2.5 não tem conversão com :: (sintaxe do PostgreSQL). Use CAST(valor AS tipo).";
-    else if (temBool)
-      dica = boolDica;
-  } else if (/=-?\s*20[46]/.test(raw.replace(/\s/g, ""))) {
-    // -204 = tabela inexistente; -206 = coluna inexistente (alucinação do modelo).
-    dica = "Provável erro do modelo: objeto citado não existe no banco. Revise o SQL na caixa e corrija o nome citado.";
+// Sintaxe de outros bancos que o SQLCoder às vezes escreve (aprendeu com vários
+// dialetos). Procurada no SQL sem comentários e sem strings; cada item vira uma
+// dica acionável. As mensagens trazem "Sintaxe de outro banco:" para a
+// interface reconhecê-las na avaliação (provável erro de dialeto).
+const OUTROS_DIALETOS = [
+  [/\bselect\s+(?:distinct\s+)?(?:first|top)\s+\(?\d/i, "SELECT FIRST n / TOP n (Firebird, SQL Server): no PostgreSQL use LIMIT n no final da consulta"],
+  [/\bskip\s+\d/i, "SKIP n (Firebird): no PostgreSQL use OFFSET n"],
+  [/\bcontaining\b/i, "CONTAINING (Firebird): no PostgreSQL use coluna ILIKE '%valor%'"],
+  [/`/, "crases (MySQL): no PostgreSQL nomes vão entre aspas duplas, ou sem aspas se forem minúsculos"],
+  [/\b(?:datediff|dateadd|timestampdiff|date_add|date_sub)\s*\(/i, "DATEDIFF/DATEADD (SQL Server, MySQL): no PostgreSQL subtraia datas (data1 - data2 dá dias) e some INTERVAL '30 days'"],
+  [/\b(?:ifnull|nvl|isnull)\s*\(/i, "IFNULL/NVL/ISNULL (MySQL, Oracle, SQL Server): no PostgreSQL use COALESCE(valor, padrão)"],
+  [/\bgroup_concat\s*\(/i, "GROUP_CONCAT (MySQL): no PostgreSQL use string_agg(coluna, ', ')"],
+  [/\b(?:date_format|strftime)\s*\(/i, "DATE_FORMAT/STRFTIME (MySQL, SQLite): no PostgreSQL use to_char(data, 'DD/MM/YYYY')"],
+  [/\bgetdate\s*\(/i, "GETDATE() (SQL Server): no PostgreSQL use now() ou CURRENT_DATE"]
+];
+function dialectTips(q) {
+  const limpa = stripForCheck(q);
+  return OUTROS_DIALETOS.filter(([re]) => re.test(limpa)).map(([, dica]) => dica);
+}
+
+// Linha, coluna e trecho da consulta onde o PostgreSQL apontou o erro.
+// err.position conta caracteres (a partir de 1) no texto ENVIADO; "prefixo" é o
+// tamanho do que o servidor pôs antes da consulta (EXPLAIN, DECLARE...).
+function errPlace(err, q, prefixo) {
+  const pos = Number(err.position) - prefixo;
+  if (!(pos >= 1)) return null;
+  const antes = q.slice(0, pos - 1);
+  const linha = antes.split("\n").length;
+  const coluna = pos - 1 - antes.lastIndexOf("\n");
+  const trecho = q.slice(pos - 1).split("\n")[0].slice(0, 40).trim();
+  return { fim: pos > q.trimEnd().length, texto: `linha ${linha}, coluna ${coluna}${trecho ? `, perto de "${trecho}"` : " (fim da consulta)"}` };
+}
+
+// Traduz os erros de consulta do PostgreSQL em dicas acionáveis, pelo código
+// SQLSTATE (err.code, estável entre versões e idiomas). A dica aponta o ajuste
+// que a pessoa pode fazer na caixa de SQL antes de conferir de novo; o texto
+// original do PostgreSQL vai junto como detalhe, com a sugestão dele (err.hint)
+// quando houver (ex.: 'Talvez você quis referenciar a coluna "clientes.nome"').
+// Erros de conexão, senha, recursos e tempo esgotado (classes 08, 28, 3D, 53,
+// 57) e erros de rede (ECONNREFUSED...) ficam com pgErrMsg.
+function pgFriendly(err, q, prefixo = 0) {
+  if (!err || !/^[0-9A-Z]{5}$/.test(err.code || "") || /^(08|28|3D|53|57)/.test(err.code)) return pgErrMsg(err);
+  const local = errPlace(err, q, prefixo);
+  const dialetos = dialectTips(q);
+  const dialeto = dialetos.length ? ` Sintaxe de outro banco: ${dialetos.join("; ")}.` : "";
+  const limpa = stripForCheck(q);
+  let dica;
+  switch (err.code) {
+    case "42P01": dica = "Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema."; break;
+    case "42703": dica = "Coluna inexistente: provável nome inventado ou de outra tabela. Confira o nome no esquema (e a tabela ou apelido antes do ponto)."; break;
+    case "42702": dica = "Nome de coluna ambíguo: existe em mais de uma tabela da consulta. Prefixe com a tabela ou o apelido (ex.: c.nome)."; break;
+    case "42883": dica = dialeto ? "Função ou operador inexistente no PostgreSQL." : "Função ou operador inexistente no PostgreSQL, ou tipos incompatíveis (ex.: comparar texto com número). Confira o nome da função e os tipos das colunas."; break;
+    case "42803": dica = "Uso inválido de GROUP BY: toda coluna do SELECT que não está numa agregação (COUNT, SUM...) precisa estar no GROUP BY."; break;
+    case "42804": case "22P02": case "22007": case "22008": dica = "Valor incompatível com o tipo da coluna (ex.: comparar um boolean com 'S', ou uma data com texto em outro formato). Confira o tipo no esquema."; break;
+    case "22012": dica = "Divisão por zero: use NULLIF(divisor, 0) no denominador."; break;
+    case "25006": dica = "A consulta tentou escrever no banco e a transação somente leitura recusou."; break;
+    case "42501": dica = "O usuário do banco não tem permissão para ler esse objeto (só as tabelas do schema do ERP são liberadas)."; break;
+    case "42601": {
+      const abre = (limpa.match(/\(/g) || []).length, fecha = (limpa.match(/\)/g) || []).length;
+      // Final "pendurado": termina em vírgula, operador ou palavra que exige
+      // continuação — sinal de que a geração foi cortada no meio.
+      const pend = limpa.trim().match(/(\.|,|=|<|>|\(|\b(?:select|from|where|and|or|not|on|join|by|having|in|like|ilike|between|as|distinct|case|when|then|else|limit))\s*$/i);
+      if (fecha > abre) dica = "Erro de sintaxe: há parêntese ')' sobrando.";
+      else if (local?.fim && (pend || abre > fecha))
+        dica = `Erro de sintaxe: a consulta parece incompleta (${pend ? `termina em "${pend[1]}"` : "tem parêntese '(' sem fechar"}). A geração pode ter sido cortada ou o modelo entrou em loop: complete o SQL na caixa ou gere de novo com menos tabelas marcadas.`;
+      else dica = "Erro de sintaxe.";
+      break;
+    }
+    default: dica = "O PostgreSQL recusou a consulta.";
   }
-  return dica ? `${dica} (detalhe: ${raw})` : raw;
+  const onde = local ? ` Posição: ${local.texto}.` : "";
+  const sugestao = err.hint ? `; sugestão do PostgreSQL: ${err.hint}` : "";
+  return `${dica}${dialeto}${onde} (detalhe: ${err.message}${sugestao})`;
 }
 
 /* ---------- leitura do esquema (contexto para o modelo) ---------- */
@@ -370,6 +392,11 @@ async function connectPostgres(cfg) {
  * CAMADA 2/3 aplicadas — validação e execução
  * ========================================================================== */
 
+// Texto que o servidor põe antes da consulta verificada. Ficam em constantes
+// porque pgFriendly desconta o tamanho deles da posição do erro (err.position).
+const PREFIXO_EXPLAIN = "EXPLAIN\n";
+const PREFIXO_CURSOR = "DECLARE t2s_cur NO SCROLL CURSOR FOR\n";
+
 /* ---------- validação sem execução ---------- */
 // EXPLAIN sem ANALYZE: o PostgreSQL analisa e planeja a consulta (confere
 // sintaxe, tabelas, colunas, funções e tipos), mas NÃO a executa: nenhuma linha
@@ -382,12 +409,9 @@ async function validatePg(sql) {
   const q = assertReadable(sql); // camada 1
   if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte ao PostgreSQL primeiro.");
   try {
-    await pgRun(client => pgQuery(client, `EXPLAIN\n${q}`));
+    await pgRun(client => pgQuery(client, PREFIXO_EXPLAIN + q));
   } catch (err) {
-    // A tradução por SQLSTATE dos erros de consulta (coluna/tabela inexistente,
-    // sintaxe, função de outro banco...) é a etapa 7; até lá, pgErrMsg cobre os
-    // erros de conexão e devolve a mensagem do PostgreSQL para os demais.
-    throw new Error(pgErrMsg(err)); // a pessoa pode corrigir o SQL e conferir de novo
+    throw new Error(pgFriendly(err, q, PREFIXO_EXPLAIN.length)); // a pessoa pode corrigir o SQL e conferir de novo
   }
   return { ok: true };
 }
@@ -454,11 +478,11 @@ async function executePg(sql) {
   let data;
   try {
     data = await pgRun(async client => {
-      await client.query(`DECLARE t2s_cur NO SCROLL CURSOR FOR\n${q}`);
+      await client.query(PREFIXO_CURSOR + q);
       return client.query({ text: `FETCH FORWARD ${limit} FROM t2s_cur`, rowMode: "array", ...(parsers ? { types: parsers } : {}) });
     });
   } catch (err) {
-    throw new Error(pgErrMsg(err)); // tradução por SQLSTATE dos erros de consulta: etapa 7
+    throw new Error(pgFriendly(err, q, PREFIXO_CURSOR.length)); // erro traduzido também na execução
   }
   const columns = uniqueNames((data.fields || []).map(f => f.name));
   const rows = data.rows.slice(0, MAX_ROWS).map(r => {
@@ -487,7 +511,7 @@ async function executePg(sql) {
 // no servidor, que decide o que pode sair do banco — não o prompt.
 //   - Só são lidas as colunas que a pessoa classificou como SEGURAS na tela
 //     (lista "safe" do pedido). Colunas "desconhecidas" ou "sensíveis" nem são
-//     consultadas: o valor nunca sai do Firebird.
+//     consultadas: o valor nunca sai do banco.
 //   - Mesmo marcada como segura, a coluna é bloqueada se o nome indicar dado
 //     pessoal (lista SENSIVEL abaixo), com DESC_MASK_SENSITIVE=true (padrão).
 //   - Colunas binárias (bytea no PostgreSQL) nunca são lidas.
@@ -497,7 +521,7 @@ async function executePg(sql) {
 const SENSIVEL = /(CPF|CNPJ|^RG$|^RG_|_RG$|EMAIL|E_MAIL|FONE|CELULAR|SENHA|PASSWORD|TOKEN|ENDERE|LOGRADOURO|NASC|AGENCIA|CONTA_?CORRENTE|CARTAO|SALARIO)/i;
 const qid = n => '"' + String(n).replace(/"/g, '""') + '"';
 async function sampleTable(name, safe) {
-  if (!pgOpts || !pgSchema) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
+  if (!pgOpts || !pgSchema) throw new Error("Nenhum banco conectado. Conecte ao PostgreSQL primeiro.");
   const t = pgSchema.tables.find(x => x.name === name);
   if (!t) throw new Error("Tabela não encontrada no esquema lido do banco.");
   const seguras = new Set(Array.isArray(safe) ? safe.map(String) : []); // sem lista = nenhum valor é lido
@@ -507,7 +531,8 @@ async function sampleTable(name, safe) {
     : !seguras.has(c.name) ? "não classificada como segura" : null;
   const ler = t.columns.filter(c => !omitida(c));
   const rows = ler.length
-    ? await pgRun(tr => pgQuery(tr, `SELECT FIRST ${SAMPLE_ROWS} ${ler.map(c => qid(c.name)).join(", ")} FROM ${qid(t.name)}`))
+    // Tabela qualificada pelo schema da conexão; o limite vai como parâmetro ($1).
+    ? await pgRun(client => pgQuery(client, `SELECT ${ler.map(c => qid(c.name)).join(", ")} FROM ${qid(pgOpts.schema)}.${qid(t.name)} LIMIT $1`, [SAMPLE_ROWS]))
         .catch(err => { throw new Error("Não foi possível ler a amostra: " + pgErrMsg(err)); })
     : [];
   const columns = {};
@@ -617,4 +642,4 @@ if (require.main === module) {
     if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
   });
 }
-module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg, executePg, cleanValue };
+module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg, executePg, cleanValue, pgFriendly, pgErrMsg, sampleTable };
