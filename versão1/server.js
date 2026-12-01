@@ -14,7 +14,8 @@
  *      começando com SELECT ou WITH, depois de remover comentários e neutralizar
  *      strings. Não é um parser SQL completo; é a primeira barreira.
  *   b) Transação READ ONLY: toda consulta roda em transação de somente leitura;
- *      o próprio Firebird recusa qualquer comando de escrita. É a garantia real.
+ *      o próprio PostgreSQL recusa qualquer comando de escrita. Junto com o
+ *      usuário só com SELECT e o statement_timeout, é a garantia real.
  *   c) Limite de linhas: a execução devolve no máximo MAX_ROWS linhas.
  *
  * Uso individual: o servidor escuta apenas em 127.0.0.1 e guarda a conexão
@@ -34,6 +35,9 @@ const PORT = Number(process.env.PORT) || 3000;                          // porta
 const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || "http://localhost:11434"; // endereço do Ollama
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "sqlcoder:7b";        // modelo sugerido na interface
 const MAX_ROWS = Math.max(1, Number(process.env.MAX_ROWS) || 200);      // linhas devolvidas por execução
+// Tempo máximo de cada consulta no PostgreSQL (ms). Aplicado com SET LOCAL em
+// toda transação; inteiro validado aqui porque entra no texto do SET.
+const PG_STATEMENT_TIMEOUT_MS = Math.max(1000, Math.trunc(Number(process.env.PG_STATEMENT_TIMEOUT_MS) || 15000));
 // Janela de contexto do modelo (tokens). O que passar disso é DESCARTADO pelo
 // Ollama sem aviso; o prompt chega pela metade e o modelo inventa nomes ou entra
 // em loop. Valores maiores usam mais memória e deixam a geração mais lenta.
@@ -60,10 +64,11 @@ const OLLAMA_KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || "30m";
 const STATIC = { "/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js" };
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 
-// Opções da conexão Firebird (preenchidas no /api/connect). Fica só na memória.
-let fbOpts = null;
+// Opções da conexão PostgreSQL (preenchidas no /api/connect): host, port,
+// database, schema, user, password. Ficam só na memória, nunca em disco ou log.
+let pgOpts = null;
 // Esquema da conexão atual: usado para validar os pedidos de amostra.
-let fbSchema = null;
+let pgSchema = null;
 
 const send = (res, code, obj) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(obj)); };
 const readBody = req => new Promise(ok => { let b = ""; req.on("data", c => b += c); req.on("end", () => ok(b)); });
@@ -132,41 +137,76 @@ function assertReadable(sql) {
 }
 
 /* =============================================================================
- * Acesso ao Firebird
+ * Acesso ao PostgreSQL
  * ========================================================================== */
 
 // Cada operação abre uma conexão nova, roda dentro de uma transação READ ONLY
 // (camada 2 de segurança: o banco recusa escrita) e fecha em seguida. O rollback
 // no final é proposital: leitura não precisa de commit e nada fica pendente.
-function fbRun(fn) {
-  const fb = require("node-firebird"); // dependência carregada aqui para o erro ser claro quando o Firebird for usado
-  return new Promise((ok, no) => {
-    fb.attach(fbOpts, (err, db) => {
-      if (err) return no(err);
-      const end = (e, r) => db.detach(() => e ? no(e) : ok(r)); // sempre desconecta, com ou sem erro
-      db.transaction(fb.ISOLATION_READ_COMMITED_READ_ONLY, (e, tr) => {
-        if (e) return end(e);
-        fn(tr).then(r => tr.rollback(() => end(null, r)), er => tr.rollback(() => end(er)));
-      });
-    });
-  });
+// Uma conexão por operação (sem pool) basta para uso individual e garante que
+// nenhum SET ou transação de uma consulta vaze para a seguinte.
+// - statement_timeout (camada 4): o próprio PostgreSQL cancela consultas longas.
+// - search_path: só o schema escolhido na tela, para o SQL do modelo funcionar
+//   sem prefixo (ex.: "clientes" em vez de "erp.clientes").
+// SET LOCAL vale só até o fim da transação; o ROLLBACK desfaz tudo.
+async function pgRun(fn) {
+  const { Client } = require("pg");
+  const { schema, ...conn } = pgOpts;
+  const client = new Client({ ...conn, connectionTimeoutMillis: 10000 }); // servidor inacessível não trava a tela
+  // Erro assíncrono depois de conectado (ex.: o PostgreSQL foi reiniciado) não
+  // pode derrubar o servidor da ferramenta; a operação em curso já falha sozinha.
+  client.on("error", () => {});
+  try {
+    await client.connect();
+    await client.query("BEGIN READ ONLY");
+    await client.query(`SET LOCAL statement_timeout = ${PG_STATEMENT_TIMEOUT_MS}`); // número validado na configuração
+    await client.query(`SET LOCAL search_path = ${qid(schema)}`);                   // identificador entre aspas
+    return await fn(client);
+  } finally {
+    // Sempre: desfaz a transação (se houver) e fecha a conexão, com ou sem erro.
+    await client.query("ROLLBACK").catch(() => {});
+    await client.end().catch(() => {});
+  }
 }
-const fbQuery = (tr, sql) => new Promise((ok, no) => tr.query(sql, [], (e, r) => e ? no(e) : ok(r)));
+// Consulta montada pela aplicação: valores sempre como parâmetros ($1, $2...).
+const pgQuery = (client, sql, params = []) => client.query(sql, params).then(r => r.rows);
 
-// O driver às vezes devolve AggregateError sem texto (ex.: servidor desligado);
-// esta função extrai o motivo real da sub-lista de erros.
-function fbErrMsg(err) {
+// Mensagens distintas para as falhas de conexão mais comuns (AGENTS.md, seção 7).
+// O SQLSTATE (err.code) é estável entre versões e idiomas do PostgreSQL; o
+// texto original vai junto como detalhe. Erros de consulta (sintaxe, coluna
+// inexistente...) ganham tradução própria na etapa 7 do plano de migração.
+// Com "localhost", o Node tenta IPv6 e IPv4 e pode devolver um AggregateError
+// sem texto: o motivo real fica na sub-lista de erros.
+function pgErrMsg(err) {
   if (!err) return "erro desconhecido";
-  if (err.message) return err.message;
-  if (Array.isArray(err.errors) && err.errors[0]) return fbErrMsg(err.errors[0]);
-  return err.code || "verifique servidor, porta, caminho do banco, usuário e senha";
+  if (!err.message && Array.isArray(err.errors) && err.errors[0]) return pgErrMsg(err.errors[0]);
+  // No Windows, o PostgreSQL em português envia os erros de autenticação em
+  // WIN1252 antes de combinar a codificação; o driver lê como UTF-8 e os acentos
+  // viram "�". Nesse caso, o detalhe passa a ser só o código SQLSTATE.
+  let detalhe = err.message || err.code || "";
+  if (detalhe.includes("�") && err.code) detalhe = "SQLSTATE " + err.code;
+  const host = pgOpts ? `${pgOpts.host}:${pgOpts.port}` : "o servidor";
+  const msg = {
+    ECONNREFUSED: `o PostgreSQL não respondeu em ${host}. Verifique se o serviço está em execução e se a porta está certa.`,
+    ENOTFOUND: `servidor "${pgOpts?.host}" não encontrado. Confira o nome do servidor.`,
+    EAI_AGAIN: `servidor "${pgOpts?.host}" não encontrado. Confira o nome do servidor.`,
+    ETIMEDOUT: `tempo esgotado tentando alcançar ${host}. Confira servidor, porta e firewall.`,
+    "28P01": "usuário ou senha inválidos.",
+    "28000": "o PostgreSQL recusou o acesso deste usuário a este banco (confira o pg_hba.conf e o nome do usuário).",
+    "3D000": `o banco "${pgOpts?.database}" não existe neste servidor.`,
+    "42501": "o usuário não tem permissão para esta operação.",
+    "57014": `a consulta passou de ${PG_STATEMENT_TIMEOUT_MS / 1000} s e foi cancelada (PG_STATEMENT_TIMEOUT_MS).`,
+    "57P03": "o PostgreSQL ainda está iniciando. Tente de novo em alguns segundos."
+  }[err.code] || (/timeout expired|Connection terminated due to connection timeout/i.test(detalhe)
+    ? `tempo esgotado tentando alcançar ${host}. Confira servidor, porta e firewall.` : null);
+  return msg ? `${msg} (detalhe: ${detalhe})` : detalhe || "verifique servidor, porta, banco, usuário e senha";
 }
 
 // Traduz erros típicos do Firebird 2.5 em dicas acionáveis. O SQLCoder aprendeu
 // com vários bancos e costuma usar sintaxe de PostgreSQL/MySQL/SQLite; a dica
 // aponta o ajuste que a pessoa pode fazer na caixa de SQL antes de conferir de novo.
 function fbFriendly(err, q) {
-  const raw = fbErrMsg(err);
+  const raw = pgErrMsg(err);
   const m = raw.match(/Token unknown[^-]*-\s*line (\d+), column (\d+),\s*(.+)$/i);
   let dica = null;
   if (m) {
@@ -220,69 +260,73 @@ function fbFriendly(err, q) {
 }
 
 /* ---------- leitura do esquema (contexto para o modelo) ---------- */
-// Mapa de tipos internos do Firebird para nomes legíveis.
-const FB_TYPES = { 7: "SMALLINT", 8: "INTEGER", 10: "FLOAT", 12: "DATE", 13: "TIME", 14: "CHAR", 16: "BIGINT", 27: "DOUBLE PRECISION", 35: "TIMESTAMP", 37: "VARCHAR", 261: "BLOB" };
-// Converte a linha de metadados em um tipo escrito (com tamanho/precisão).
-function fbType(r) {
-  const base = FB_TYPES[r.FT] || "UNKNOWN";
-  if ([7, 8, 16].includes(r.FT) && (r.SC < 0 || r.ST > 0)) return `${r.ST === 2 ? "DECIMAL" : "NUMERIC"}(${r.PR || 18},${-r.SC})`;
-  if ((r.FT === 14 || r.FT === 37) && r.CL) return `${base}(${r.CL})`;
-  if (r.FT === 261) return r.ST === 1 ? "BLOB SUB_TYPE TEXT" : "BLOB";
-  return base;
-}
-
-// Lê tabelas, colunas, chaves primárias (PK) e estrangeiras (FK) do banco.
-// Só tabelas reais: filtra views (RDB$VIEW_BLR IS NULL) e objetos de sistema.
-async function readFbSchema(tr) {
-  const cols = await fbQuery(tr, `
-    SELECT TRIM(rf.RDB$RELATION_NAME) AS T, TRIM(rf.RDB$FIELD_NAME) AS N,
-           f.RDB$FIELD_TYPE AS FT, f.RDB$FIELD_SUB_TYPE AS ST, f.RDB$FIELD_SCALE AS SC,
-           f.RDB$FIELD_PRECISION AS PR, f.RDB$CHARACTER_LENGTH AS CL
-    FROM RDB$RELATION_FIELDS rf
-    JOIN RDB$FIELDS f ON f.RDB$FIELD_NAME = rf.RDB$FIELD_SOURCE
-    JOIN RDB$RELATIONS r ON r.RDB$RELATION_NAME = rf.RDB$RELATION_NAME
-    WHERE COALESCE(r.RDB$SYSTEM_FLAG, 0) = 0 AND r.RDB$VIEW_BLR IS NULL
-    ORDER BY rf.RDB$RELATION_NAME, rf.RDB$FIELD_POSITION`);
-  const keys = await fbQuery(tr, `
-    SELECT TRIM(rc.RDB$RELATION_NAME) AS T, TRIM(sg.RDB$FIELD_NAME) AS N, TRIM(rc.RDB$CONSTRAINT_TYPE) AS K,
-           TRIM(r2.RDB$RELATION_NAME) AS RT, TRIM(sg2.RDB$FIELD_NAME) AS RC
-    FROM RDB$RELATION_CONSTRAINTS rc
-    JOIN RDB$INDEX_SEGMENTS sg ON sg.RDB$INDEX_NAME = rc.RDB$INDEX_NAME
-    LEFT JOIN RDB$REF_CONSTRAINTS refc ON refc.RDB$CONSTRAINT_NAME = rc.RDB$CONSTRAINT_NAME
-    LEFT JOIN RDB$RELATION_CONSTRAINTS r2 ON r2.RDB$CONSTRAINT_NAME = refc.RDB$CONST_NAME_UQ
-    LEFT JOIN RDB$INDEX_SEGMENTS sg2 ON sg2.RDB$INDEX_NAME = r2.RDB$INDEX_NAME AND sg2.RDB$FIELD_POSITION = sg.RDB$FIELD_POSITION
-    WHERE rc.RDB$CONSTRAINT_TYPE IN ('PRIMARY KEY', 'FOREIGN KEY')`);
+// Lê tabelas, colunas, chaves primárias (PK) e estrangeiras (FK) do schema
+// escolhido, pelo catálogo do PostgreSQL (pg_catalog), com o schema como
+// parâmetro ($1). Só tabelas reais (relkind 'r') e particionadas ('p'): views e
+// objetos de sistema ficam fora. has_table_privilege mostra só o que o usuário
+// pode ler. O tipo já vem escrito pelo format_type (ex.: numeric(12,2)).
+// A ferramenta NÃO lê COMMENT ON do banco: as descrições vêm só do dicionário.
+async function readPgSchema(client) {
+  const schema = pgOpts.schema;
+  const cols = await pgQuery(client, `
+    SELECT c.relname AS t, a.attname AS n, format_type(a.atttypid, a.atttypmod) AS type
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid = a.attrelid
+    JOIN pg_namespace ns ON ns.oid = c.relnamespace
+    WHERE ns.nspname = $1 AND c.relkind IN ('r', 'p')
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND has_table_privilege(c.oid, 'SELECT')
+    ORDER BY c.relname, a.attnum`, [schema]);
+  // conkey/confkey são listas de colunas (chaves compostas): o unnest pareia
+  // cada coluna local com a coluna referenciada na mesma posição.
+  const keys = await pgQuery(client, `
+    SELECT cl.relname AS t, a.attname AS n, con.contype AS k, rcl.relname AS rt, ra.attname AS rc
+    FROM pg_constraint con
+    JOIN pg_class cl ON cl.oid = con.conrelid
+    JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+    CROSS JOIN LATERAL unnest(con.conkey, con.confkey) AS k(col, refcol)
+    JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.col
+    LEFT JOIN pg_class rcl ON rcl.oid = con.confrelid
+    LEFT JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.refcol
+    WHERE ns.nspname = $1 AND con.contype IN ('p', 'f')`, [schema]);
 
   // Junta tudo em: { tables: [{ name, columns: [{ name, type, pk?, fk? }] }] }
+  // (formato de que a interface depende em buildSchema; fk = "tabela(coluna)").
   const tables = new Map();
   for (const r of cols) {
-    if (!tables.has(r.T)) tables.set(r.T, { name: r.T, columns: [] });
-    tables.get(r.T).columns.push({ name: r.N, type: fbType(r) });
+    if (!tables.has(r.t)) tables.set(r.t, { name: r.t, columns: [] });
+    tables.get(r.t).columns.push({ name: r.n, type: r.type });
   }
   for (const k of keys) {
-    const col = tables.get(k.T)?.columns.find(x => x.name === k.N);
+    const col = tables.get(k.t)?.columns.find(x => x.name === k.n);
     if (!col) continue;
-    if (k.K === "PRIMARY KEY") col.pk = true;
-    else if (k.RT) col.fk = `${k.RT}(${k.RC})`;
+    if (k.k === "p") col.pk = true;
+    else if (k.rt) col.fk = `${k.rt}(${k.rc})`;
   }
+  // Schema inexistente, vazio ou sem permissão de SELECT: não há o que enviar ao
+  // modelo. É tratado como falha para não substituir uma conexão que funcionava.
+  if (!tables.size)
+    throw new Error(`nenhuma tabela legível no schema "${schema}". Confira o nome do schema e se o usuário tem permissão de SELECT nas tabelas.`);
   return { tables: [...tables.values()] };
 }
 
 /* ---------- conexão ---------- */
 // Monta as opções a partir do formulário e testa a conexão lendo o esquema.
 // A conexão anterior só é substituída se a leitura do esquema der certo.
-async function connectFirebird(cfg) {
-  const prev = fbOpts;
-  fbOpts = {
-    host: cfg.host, port: Number(cfg.port) || 3050, database: cfg.database,
-    user: cfg.user, password: cfg.password, lowercase_keys: false // mantém os nomes como estão no banco
+async function connectPostgres(cfg) {
+  const prev = pgOpts;
+  pgOpts = {
+    host: String(cfg.host || "").trim(), port: Number(cfg.port) || 5432, database: String(cfg.database || "").trim(),
+    schema: String(cfg.schema || "").trim() || "public", // a interface passa a enviar o schema na etapa 8
+    user: String(cfg.user || "").trim(), password: String(cfg.password ?? "")
   };
   try {
-    fbSchema = await fbRun(readFbSchema);
-    return fbSchema;
+    pgSchema = await pgRun(readPgSchema);
+    return pgSchema;
   } catch (err) {
-    fbOpts = prev; // falhou: mantém a conexão anterior (se havia uma)
-    throw new Error("Não foi possível conectar ao Firebird: " + fbErrMsg(err));
+    const msg = pgErrMsg(err); // antes de restaurar: a mensagem cita o servidor e o banco tentados
+    pgOpts = prev; // falhou: mantém a conexão anterior (se havia uma)
+    throw new Error("Não foi possível conectar ao PostgreSQL: " + msg);
   }
 }
 
@@ -298,11 +342,11 @@ async function connectFirebird(cfg) {
 // sem essa conferência e a resposta avisa para revisar com atenção.
 async function validateFb(sql) {
   const q = assertReadable(sql); // camada 1
-  if (!fbOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
+  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
   if (/^with\b/i.test(stripForCheck(q)))
     return { ok: true, note: "Consultas com WITH não são conferidas no Firebird 2.5. Revise com atenção antes de executar." };
   try {
-    await fbRun(tr => fbQuery(tr, `SELECT * FROM (\n${q}\n) t WHERE 1 = 0`));
+    await pgRun(tr => pgQuery(tr, `SELECT * FROM (\n${q}\n) t WHERE 1 = 0`));
   } catch (err) {
     throw new Error(fbFriendly(err, q)); // erro traduzido: a pessoa pode corrigir o SQL e conferir de novo
   }
@@ -334,12 +378,12 @@ function cleanValue(v) {
 //   A transação READ ONLY continua garantindo a somente leitura.
 async function executeFb(sql) {
   const q = assertReadable(sql); // camada 1
-  if (!fbOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
+  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
   const limit = MAX_ROWS + 1;
   const t0 = Date.now();
   const data = /^with\b/i.test(stripForCheck(q))
-    ? await fbRun(tr => fbQuery(tr, q))
-    : await fbRun(tr => fbQuery(tr, `SELECT FIRST ${limit} * FROM (\n${q}\n) t`))
+    ? await pgRun(tr => pgQuery(tr, q))
+    : await pgRun(tr => pgQuery(tr, `SELECT FIRST ${limit} * FROM (\n${q}\n) t`))
       .catch(err => { throw new Error(fbFriendly(err, q)); }); // erro traduzido também na execução
 
   const rows = data.slice(0, MAX_ROWS).map(r => {
@@ -378,8 +422,8 @@ async function executeFb(sql) {
 const SENSIVEL = /(CPF|CNPJ|^RG$|^RG_|_RG$|EMAIL|E_MAIL|FONE|CELULAR|SENHA|PASSWORD|TOKEN|ENDERE|LOGRADOURO|NASC|AGENCIA|CONTA_?CORRENTE|CARTAO|SALARIO)/i;
 const qid = n => '"' + String(n).replace(/"/g, '""') + '"';
 async function sampleTable(name, safe) {
-  if (!fbOpts || !fbSchema) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
-  const t = fbSchema.tables.find(x => x.name === name);
+  if (!pgOpts || !pgSchema) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
+  const t = pgSchema.tables.find(x => x.name === name);
   if (!t) throw new Error("Tabela não encontrada no esquema lido do banco.");
   const seguras = new Set(Array.isArray(safe) ? safe.map(String) : []); // sem lista = nenhum valor é lido
   const omitida = c => c.type.startsWith("BLOB") ? "binário"
@@ -387,8 +431,8 @@ async function sampleTable(name, safe) {
     : !seguras.has(c.name) ? "não classificada como segura" : null;
   const ler = t.columns.filter(c => !omitida(c));
   const rows = ler.length
-    ? await fbRun(tr => fbQuery(tr, `SELECT FIRST ${SAMPLE_ROWS} ${ler.map(c => qid(c.name)).join(", ")} FROM ${qid(t.name)}`))
-        .catch(err => { throw new Error("Não foi possível ler a amostra: " + fbErrMsg(err)); })
+    ? await pgRun(tr => pgQuery(tr, `SELECT FIRST ${SAMPLE_ROWS} ${ler.map(c => qid(c.name)).join(", ")} FROM ${qid(t.name)}`))
+        .catch(err => { throw new Error("Não foi possível ler a amostra: " + pgErrMsg(err)); })
     : [];
   const columns = {};
   for (const c of t.columns) {
@@ -473,7 +517,7 @@ http.createServer(async (req, res) => {
     }
     // Endpoints da ferramenta. Erros caem no catch e viram mensagem em português.
     if (req.method === "POST" && req.url === "/api/connect")
-      return send(res, 200, await connectFirebird(JSON.parse((await readBody(req)) || "{}")));
+      return send(res, 200, await connectPostgres(JSON.parse((await readBody(req)) || "{}")));
     if (req.method === "POST" && req.url === "/api/sample")
     { const b = JSON.parse((await readBody(req)) || "{}"); return send(res, 200, await sampleTable(b.table, b.safe)); }
     if (req.method === "POST" && req.url === "/api/validate")

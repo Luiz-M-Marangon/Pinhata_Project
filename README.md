@@ -176,7 +176,7 @@ O servidor lê `versão1/.env` na inicialização (veja `.env.example`):
 | `DESC_MODEL` | `gemma4:e4b` | Alternativa opcional ao SQLCoder na interpretação |
 | `SAMPLE_ROWS` | `20` | Linhas lidas por tabela na interpretação (máximo 200) |
 | `DESC_MASK_SENSITIVE` | `true` | Bloqueia a leitura de colunas cujo nome indica dado pessoal |
-| `PG_STATEMENT_TIMEOUT_MS` | `15000` | **A criar.** Tempo máximo de cada consulta no PostgreSQL |
+| `PG_STATEMENT_TIMEOUT_MS` | `15000` | Tempo máximo de cada consulta no PostgreSQL (mínimo 1000) |
 | `DEBUG_PROMPT` | `false` | Grava a última geração de cada modelo em `versão1/debug/` |
 
 A conexão com o banco (servidor, porta, banco, schema, usuário, senha) é informada na tela e fica **somente na memória do servidor**. Nenhuma credencial é gravada em disco, log ou repositório.
@@ -202,7 +202,8 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Versão Firebird preservada (tag `firebird-final`) e trabalho na branch `postgres` | Concluído (30/11) |
 | Banco do protótipo de ERP (`erp/01..03`) | Em construção pelo autor (30/11) |
 | Driver `pg` no lugar de `node-firebird` | Dependência trocada (30/11); o `server.js` passa a usá-la na etapa 2 |
-| Leitura do esquema pelo catálogo do PostgreSQL | Pendente |
+| Conexão (`pgRun`: `BEGIN READ ONLY`, `statement_timeout`, `search_path`) | Implementada (30/11); erros de conexão testados, conexão bem-sucedida a conferir com o banco do protótipo |
+| Leitura do esquema pelo catálogo do PostgreSQL | Código implementado junto com a conexão (30/11); falta conferir com `\d` (etapa 3) |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Pendente |
 | Execução com cursor, limite de linhas e `statement_timeout` | Pendente |
 | Erros do PostgreSQL traduzidos em dicas | Pendente |
