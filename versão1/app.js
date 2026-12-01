@@ -876,7 +876,7 @@ async function generate(){
   controller = new AbortController();
   $("go").hidden = true; $("stop").hidden = false;
   sql = ""; checked = null; updateExec();
-  $("out").value = ""; $("check").textContent = ""; hideResults();
+  $("out").value = ""; $("check").textContent = ""; $("gen-time").textContent = ""; hideResults();
   const aviso = grande ? `Prompt grande: ~${estimado} tokens para uma janela de ${numCtx} (reservando ${NUM_PREDICT} para a resposta). O excesso será descartado pelo Ollama e o SQL tende a sair errado. Desmarque tabelas que não têm relação com a pergunta ou aumente OLLAMA_NUM_CTX no .env.` : "";
   if (grande){
     $("check").className = "bad"; $("check").textContent = "! " + aviso;
@@ -885,8 +885,13 @@ async function generate(){
   let raw = "", doneReason = "", fim = null;
   evalId = null;
   const t0 = performance.now();
-  // Dados comuns do registro de avaliação desta geração.
-  const base = m => ({ q: question, m, tabelas: sel.tables.map(t => t.name).join(", "), exemplos: ex.length, ms: Math.round(performance.now() - t0) });
+  // Cronômetro ao lado de "Consulta SQL" enquanto o modelo escreve.
+  const tick = setInterval(() => { $("gen-time").textContent = "gerando… " + secs(performance.now() - t0); }, 200);
+  // Dados comuns do registro de avaliação desta geração. "ms" é o tempo total
+  // percebido (do pedido ao fim da resposta); "loadMs" é a parte que o Ollama
+  // gastou carregando o modelo na memória (load_duration, em nanossegundos).
+  const base = m => ({ q: question, m, tabelas: sel.tables.map(t => t.name).join(", "), exemplos: ex.length,
+    ms: Math.round(performance.now() - t0), loadMs: fim?.load_duration != null ? Math.round(fim.load_duration / 1e6) : null });
   try{
     const model = $("model").value || "sqlcoder:7b"; // lido a cada geração: trocar o modelo não exige reconectar
     // A geração passa pelo servidor (/ollama/...), que faz o proxy ao Ollama.
@@ -950,8 +955,11 @@ async function generate(){
     sql = cleanSQL(raw); $("out").value = sql;
     if (err.name === "AbortError"){ if (!sql) $("out").value = "-- Geração interrompida."; }
     else { $("out").value = "-- Erro: " + explain(err); toast(explain(err), "error"); }
+    $("gen-time").textContent = (err.name === "AbortError" ? "interrompida após " : "falhou após ") + secs(performance.now() - t0);
     updateExec();
   }finally{
+    clearInterval(tick);
+    if (evalId) showGenTime(evalGet(evalId)); // tempo final da resposta gerada
     $("go").hidden = false; $("stop").hidden = true; controller = null;
   }
 }
@@ -1143,7 +1151,11 @@ function saveAsExample(){
 //   sint : null (ainda não conferido) | "ok" (banco aceitou) | "erro" (banco recusou)
 //          | "nc" (WITH: o Firebird 2.5 não confere antes; vira ok/erro na execução)
 //   exec : null | "ok" | "erro"
-//   sem  : null (aguardando revisão) | "ok" | "erro"  -> marcação humana
+//   sem  : null (aguardando revisão) | "ok" | "erro" | "dial"  -> marcação humana
+//          "dial" = semanticamente correta, mas recusada/falhou por sintaxe que o
+//          Firebird 2.5 não aceita (LIMIT, ILIKE, TRUE/FALSE...). Só vale para SQL
+//          recusado pelo banco ou que falhou na execução.
+//   ms   : tempo total da geração (ms); loadMs: parte gasta carregando o modelo
 // A sintaxe registrada é a do SQL como o modelo gerou: só a conferência
 // automática logo após a geração conta, e nunca depois de o SQL ser editado.
 // Não são registradas: gerações interrompidas pelo usuário e falhas de ambiente
@@ -1172,6 +1184,46 @@ function evalPatch(id, patch){
 const envError = err => err instanceof TypeError || /Nenhum banco conectado|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket|conex/i.test(err.message);
 const modelLabel = m => { const n = /(\d+)\s*b\b/i.exec(m || ""); return n ? `SQLCoder ${n[1]}B` : (m || "?"); };
 const pct = (a, b) => b ? (a / b * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–";
+// Segundos com uma casa decimal, no formato brasileiro (ex.: "8,4 s").
+const secs = ms => (ms / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
+// Tempo exibido ao lado de "Consulta SQL" na tela Perguntar.
+function showGenTime(r){
+  $("gen-time").textContent = r && r.ms != null
+    ? `${modelLabel(r.m)} · gerado em ${secs(r.ms)}${r.loadMs > 500 ? ` (inclui ${secs(Math.min(r.loadMs, r.ms))} carregando o modelo)` : ""}`
+    : "";
+}
+
+// Sintaxe de outros bancos que o Firebird 2.5 não aceita. Serve só para
+// SUGERIR que um SQL recusado pode estar semanticamente certo: a decisão é
+// sempre humana (botão "dialeto" na tabela de avaliação). Comentários e
+// textos entre aspas são ignorados antes de procurar.
+const DIALECT = [
+  ["LIMIT", /\bLIMIT\s+\d/i],
+  ["OFFSET/FETCH", /\bOFFSET\s+\d+|\bFETCH\s+(?:FIRST|NEXT)\b/i],
+  ["TOP", /\bSELECT\s+(?:DISTINCT\s+)?TOP\s+\d/i],
+  ["ILIKE", /\bILIKE\b/i],
+  ["TRUE/FALSE", /\b(?:TRUE|FALSE)\b/i],
+  ["funções de janela (OVER)", /\bOVER\s*\(/i],
+  ["conversão ::", /::/],
+  ["INTERVAL", /\bINTERVAL\b/i],
+  ["funções de data de outros bancos", /\b(?:DATE_TRUNC|DATE_FORMAT|STRFTIME|TO_CHAR|TO_DATE|NOW|GETDATE|DATE_PART)\s*\(/i],
+  ["IFNULL/ISNULL/NVL", /\b(?:IFNULL|ISNULL|NVL)\s*\(/i],
+  ["CONCAT()", /\bCONCAT\s*\(/i],
+  ["GROUP_CONCAT/STRING_AGG", /\b(?:GROUP_CONCAT|STRING_AGG)\s*\(/i],
+  ["aspas invertidas (`)", /`/]
+];
+// SQL que o banco recusou ou que falhou ao executar (gerado pelo modelo).
+const rejected = r => r.gen === "ok" && (r.sint === "erro" || r.exec === "erro");
+function dialectHints(r){
+  if (!rejected(r)) return [];
+  const limpo = (r.sql || "").replace(/--[^\n]*/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/'(?:[^']|'')*'/g, "''");
+  const achados = DIALECT.filter(([, re]) => re.test(limpo)).map(([n]) => n);
+  // O próprio servidor traduz alguns erros para "O Firebird 2.5 não usa/tem ...".
+  if (!achados.length && /Firebird 2\.5 não (?:usa|tem)|não tem tipo booleano/i.test((r.sintMsg || "") + " " + (r.execMsg || ""))) achados.push("apontado pelo banco");
+  return achados;
+}
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+
 const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incompleto)", vazio: "O modelo não escreveu SQL", nao_sei: 'O modelo respondeu "I do not know"' };
 
 // Situação de cada registro, em categorias que não se sobrepõem (barra empilhada).
@@ -1179,28 +1231,39 @@ const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incomplet
 // a ordem foi conferida no validador de paleta (separação para daltonismo).
 const CATS = [
   { k: "ok",    label: "Semântica correta",        color: "#0ca30c" },
+  { k: "dial",  label: "Semântica correta · erro de dialeto Firebird", color: "#0ea5e9", dark: true },
   { k: "pend",  label: "Sintaxe ok · aguardando revisão", color: "#64748b" },
   { k: "sem",   label: "Semântica incorreta",      color: "#fab219", dark: true },
   { k: "sint",  label: "Erro de sintaxe (banco recusou)", color: "#d03b3b" },
   { k: "falha", label: "Falha na geração ou execução", color: "#a855f7" }
 ];
 function catOf(r){
+  if (rejected(r) && r.sem === "dial") return "dial";
   if (r.gen !== "ok" || r.exec === "erro") return "falha";
   if (r.sint === "erro") return "sint";
   return r.sem === "ok" ? "ok" : r.sem === "erro" ? "sem" : "pend";
 }
-// Só faz sentido avaliar a semântica de SQL que o banco não recusou.
+// Semântica "correta/incorreta": só para SQL que o banco não recusou.
+// SQL recusado pode ser marcado como "correto, mas com erro de dialeto" (ou incorreto).
 const canReview = r => r.gen === "ok" && r.sint !== "erro" && r.exec !== "erro";
 
 function evalStats(list){
-  const n = { total: list.length, sintOk: 0, semOk: 0, semErr: 0, erros: 0, pend: 0, cats: {} };
+  const n = { total: list.length, sintOk: 0, semOk: 0, semErr: 0, erros: 0, pend: 0, dial: 0, dialSug: 0, cats: {} };
   CATS.forEach(c => n.cats[c.k] = 0);
   list.forEach(r => {
     n.cats[catOf(r)]++;
     if (r.sint === "ok") n.sintOk++;
     if (r.gen !== "ok" || r.sint === "erro" || r.exec === "erro") n.erros++;
     if (canReview(r)){ if (r.sem === "ok") n.semOk++; else if (r.sem === "erro") n.semErr++; else n.pend++; }
+    if (rejected(r)){ if (r.sem === "dial") n.dial++; else if (!r.sem && dialectHints(r).length) n.dialSug++; }
   });
+  // Tempo de geração: média de todas as gerações registradas (inclusive as que
+  // deram erro) e média descontando o carregamento do modelo, quando conhecido.
+  const t = list.filter(r => r.ms != null);
+  n.tN = t.length;
+  n.tAvg = avg(t.map(r => r.ms));
+  const tl = t.filter(r => r.loadMs != null);
+  n.tAvgNoLoad = avg(tl.map(r => Math.max(0, r.ms - r.loadMs)));
   return n;
 }
 
@@ -1213,13 +1276,16 @@ function renderEval(){
   $("ev-models").innerHTML = models.map(m => {
     const list = all.filter(r => r.m === m), s = evalStats(list);
     const rev = s.semOk + s.semErr;
-    const head = `<h3>${esc(modelLabel(m))} <span>${esc(m)} · ${s.total} pergunta(s)${s.total ? " · " + s.pend + " aguardando revisão" : ""}</span></h3>`;
+    const head = `<h3>${esc(modelLabel(m))} <span>${esc(m)} · ${s.total} pergunta(s)${s.total ? " · " + s.pend + " aguardando revisão" : ""}${s.dialSug ? ` · ${s.dialSug} com provável erro de dialeto para revisar` : ""}</span></h3>`;
     if (!s.total) return `<div class="ev-model">${head}<p class="ev-none">Nenhuma pergunta gerada com este modelo ainda.</p></div>`;
     const tiles = [
       ["Perguntas", s.total, ""],
       ["Sintaxe correta", s.sintOk, pct(s.sintOk, s.total) + " do total"],
       ["Semântica correta", s.semOk, `${pct(s.semOk, s.total)} do total · ${rev ? pct(s.semOk, rev) + " das revisadas" : "nenhuma revisada"}`],
-      ["Retornaram erro", s.erros, pct(s.erros, s.total) + " do total"]
+      ["Retornaram erro", s.erros, pct(s.erros, s.total) + " do total"],
+      ["Correta, erro de dialeto Firebird", s.dial, `${pct(s.dial, s.total)} do total · somando às corretas: ${s.semOk + s.dial} (${pct(s.semOk + s.dial, s.total)})`],
+      ["Tempo médio de geração", s.tAvg != null ? secs(s.tAvg) : "–",
+        s.tN ? `${s.tN} geração(ões)${s.tAvgNoLoad != null ? " · sem carregar o modelo: " + secs(s.tAvgNoLoad) : ""}` : "sem tempos registrados"]
     ].map(([l, v, sub]) => `<div class="tile"><small>${l}</small><b>${v}</b><i>${sub || "&nbsp;"}</i></div>`).join("");
     const segs = CATS.filter(c => s.cats[c.k]).map(c => {
       const v = s.cats[c.k], w = v / s.total * 100;
@@ -1234,20 +1300,26 @@ function renderEval(){
   fc.innerHTML = `<option value="">Todas</option>` + CATS.map(c => `<option value="${c.k}">${c.label}</option>`).join("");
   fm.value = [...fm.options].some(o => o.value === vm) ? vm : "";
   fc.value = vc || "";
-  const rows = all.filter(r => (!fm.value || r.m === fm.value) && (!fc.value || catOf(r) === fc.value));
+  const soDial = $("ev-dial").checked; // erros de dialeto: marcados ou prováveis
+  const rows = all.filter(r => (!fm.value || r.m === fm.value) && (!fc.value || catOf(r) === fc.value)
+    && (!soDial || r.sem === "dial" || (rejected(r) && !r.sem && dialectHints(r).length)));
   $("ev-empty").hidden = all.length > 0;
   $("ev-empty").textContent = "Nenhuma pergunta registrada ainda. Gere SQL na tela Perguntar: cada geração entra aqui com o modelo usado.";
   if (all.length && !rows.length){ $("ev-empty").hidden = false; $("ev-empty").textContent = "Nenhum registro com esses filtros."; }
   $("ev-table").parentElement.hidden = !rows.length;
   const dt = iso => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const mark = (ok, txt) => `<span class="st"><span class="sw" style="background:${ok === true ? "#0ca30c" : ok === false ? "#d03b3b" : "#64748b"}"></span>${txt}</span>`;
-  $("ev-table").innerHTML = rows.length ? `<thead><tr><th>Quando</th><th>Modelo</th><th>Pergunta e SQL</th><th>Sintaxe</th><th>Semântica</th><th></th></tr></thead><tbody>` +
+  $("ev-table").innerHTML = rows.length ? `<thead><tr><th>Quando</th><th>Modelo</th><th>Pergunta e SQL</th><th>Tempo</th><th>Sintaxe</th><th>Semântica</th><th></th></tr></thead><tbody>` +
     rows.map(r => {
+      const dh = dialectHints(r);
       const sint = r.gen !== "ok" ? mark(false, "sem SQL") : r.sint === "ok" ? mark(true, "correta") : r.sint === "erro" ? mark(false, "recusada")
         : r.sint === "nc" ? mark(null, "não conferida (WITH)") : mark(null, "não conferida");
       const sem = canReview(r)
         ? `<div class="sem-btns" role="group" aria-label="Avaliação semântica"><button class="btn rev" type="button" data-eid="${r.id}" data-sem="ok" aria-pressed="${r.sem === "ok"}" title="Correta">✓</button><button class="btn rev" type="button" data-eid="${r.id}" data-sem="erro" aria-pressed="${r.sem === "erro"}" title="Incorreta">✕</button></div>` +
           (r.sem ? "" : `<span class="mini">pendente</span>`)
+        : rejected(r)
+        ? `<div class="sem-btns" role="group" aria-label="Avaliação semântica do SQL recusado"><button class="btn rev dial" type="button" data-eid="${r.id}" data-sem="dial" aria-pressed="${r.sem === "dial"}" title="A lógica está correta; o erro é só de sintaxe que o Firebird 2.5 não aceita">✓ dialeto</button><button class="btn rev" type="button" data-eid="${r.id}" data-sem="erro" aria-pressed="${r.sem === "erro"}" title="Incorreta">✕</button></div>` +
+          (r.sem ? "" : `<span class="mini">${dh.length ? "provável dialeto: " + esc(dh.join(", ")) : "não revisada"}</span>`)
         : `<span class="mini">não avaliável</span>`;
       const det = [
         r.gen !== "ok" ? GEN_MSG[r.gen] || r.gen : "",
@@ -1255,12 +1327,14 @@ function renderEval(){
         r.exec === "ok" ? `Executada: ${r.linhas} linha(s)` : r.exec === "erro" ? "Falha na execução: " + r.execMsg : "",
         r.editado ? "SQL editado manualmente antes de executar." : "",
         r.semNota ? "Observação: " + r.semNota : "",
-        r.ms != null ? `Tempo de geração: ${(r.ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : "",
+        r.ms != null ? `Tempo de geração: ${secs(r.ms)}${r.loadMs != null ? ` (carregamento do modelo: ${secs(Math.min(r.loadMs, r.ms))})` : ""}` : "",
+        dh.length ? "Sintaxe que o Firebird 2.5 não aceita: " + dh.join(", ") : "",
         r.tabelas ? "Tabelas enviadas: " + r.tabelas : ""
       ].filter(Boolean);
-      return `<tr><td class="nw">${dt(r.ts)}</td><td class="nw">${esc(modelLabel(r.m))}</td>
+      const cls = r.sem === "dial" ? "hl-dial" : (rejected(r) && !r.sem && dh.length) ? "hl-dial-sug" : "";
+      return `<tr class="${cls}"><td class="nw">${dt(r.ts)}</td><td class="nw">${esc(modelLabel(r.m))}</td>
         <td><details><summary>${esc(r.q)}</summary>${r.sql ? `<code>${esc(r.sql)}</code>` : ""}${r.editado && r.sqlFinal && r.sqlFinal !== r.sql ? `<p>SQL executado após edição:</p><code>${esc(r.sqlFinal)}</code>` : ""}${det.map(d => `<p>${esc(d)}</p>`).join("")}</details></td>
-        <td>${sint}</td><td>${sem}</td><td><button class="link" type="button" data-evdel="${r.id}">remover</button></td></tr>`;
+        <td class="nw">${r.ms != null ? secs(r.ms) : "–"}</td><td>${sint}</td><td>${sem}</td><td><button class="link" type="button" data-evdel="${r.id}">remover</button></td></tr>`;
     }).join("") + "</tbody>" : "";
 }
 
@@ -1282,7 +1356,7 @@ function setSem(id, v){
   const sem = r.sem === v ? null : v;
   evalPatch(id, { sem, semEm: sem ? new Date().toISOString() : null });
   if (id === evalId) renderReview();
-  if (sem) toast(`Resposta marcada como semanticamente ${sem === "ok" ? "correta" : "incorreta"}.`, "success");
+  if (sem) toast(sem === "dial" ? "Marcada como semanticamente correta, com erro de dialeto do Firebird." : `Resposta marcada como semanticamente ${sem === "ok" ? "correta" : "incorreta"}.`, "success");
 }
 
 // Exporta os registros em CSV (";" e BOM para abrir direto no Excel em português).
@@ -1290,9 +1364,9 @@ function exportEval(){
   const all = evalAll();
   if (!all.length) return toast("Não há registros para exportar.", "error");
   const cols = [["data", r => r.ts], ["banco", r => r.banco], ["modelo", r => r.m], ["pergunta", r => r.q], ["tabelas_enviadas", r => r.tabelas],
-    ["exemplos", r => r.exemplos], ["tempo_geracao_ms", r => r.ms], ["geracao", r => r.gen], ["sintaxe", r => r.sint], ["mensagem_banco", r => r.sintMsg],
+    ["exemplos", r => r.exemplos], ["tempo_geracao_ms", r => r.ms], ["carregamento_modelo_ms", r => r.loadMs], ["geracao", r => r.gen], ["sintaxe", r => r.sint], ["mensagem_banco", r => r.sintMsg],
     ["execucao", r => r.exec], ["linhas", r => r.linhas], ["mensagem_execucao", r => r.execMsg], ["editado", r => r.editado ? "sim" : "nao"],
-    ["semantica", r => r.sem], ["observacao", r => r.semNota], ["situacao", r => CATS.find(c => c.k === catOf(r)).label],
+    ["semantica", r => r.sem], ["provavel_dialeto", r => dialectHints(r).join(", ")], ["observacao", r => r.semNota], ["situacao", r => CATS.find(c => c.k === catOf(r)).label],
     ["sql_gerado", r => r.sql], ["sql_executado", r => r.sqlFinal]];
   const cell = v => { const t = v == null ? "" : String(v); return /[;"\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const csv = "﻿" + [cols.map(c => c[0]).join(";"), ...all.map(r => cols.map(c => cell(c[1](r))).join(";"))].join("\r\n");
@@ -1316,10 +1390,11 @@ function renderHistory(){
   if (!list.length){ ul.innerHTML = '<li class="hint">Nenhuma pergunta ainda.</li>'; return; }
   list.forEach(h => {
     const li = document.createElement("li"), b = document.createElement("button");
-    b.type = "button"; b.textContent = (h.m ? `[${h.m.replace(/^sqlcoder:/, "")}] ` : "") + h.q; b.title = h.q + (h.m ? ` (gerado por ${h.m})` : "");
+    const ev = evalGet(h.e);
+    b.type = "button"; b.textContent = (h.m ? `[${h.m.replace(/^sqlcoder:/, "")}] ` : "") + h.q + (ev && ev.ms != null ? ` · ${secs(ev.ms)}` : ""); b.title = h.q + (h.m ? ` (gerado por ${h.m})` : "");
     // Ao reabrir uma pergunta, o SQL volta e é revalidado no banco.
     // O registro de avaliação da geração original continua valendo (h.e), sem duplicar.
-    b.onclick = () => { $("q").value = h.q; sql = h.s; $("out").value = sql; evalId = evalGet(h.e) ? h.e : null; hideResults(); checkSQL(); };
+    b.onclick = () => { $("q").value = h.q; sql = h.s; $("out").value = sql; evalId = evalGet(h.e) ? h.e : null; showGenTime(evalGet(evalId)); hideResults(); checkSQL(); };
     li.appendChild(b); ul.appendChild(li);
   });
 }
@@ -1437,6 +1512,7 @@ $("ev-table").addEventListener("click", e => {
 });
 $("ev-model").addEventListener("change", renderEval);
 $("ev-cat").addEventListener("change", renderEval);
+$("ev-dial").addEventListener("change", renderEval);
 $("ev-export").onclick = exportEval;
 $("ev-clear").onclick = () => {
   if (!evalAll().length || !confirm("Apagar TODOS os registros da avaliação? Exporte o CSV antes se precisar deles.")) return;

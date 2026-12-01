@@ -196,3 +196,15 @@ select:disabled{opacity:.7;cursor:not-allowed}
 dialog p.warn{color:#fbbf24}
 #dlg-ia{width:min(520px,calc(100vw - 40px))}
 .col-bulk>span{display:inline-flex;flex-wrap:wrap;gap:12px}
+
+/* erro de dialeto Firebird (semântica correta, sintaxe recusada) e tempos */
+.tiles{grid-template-columns:repeat(3,1fr)}
+.ev-filters{grid-template-columns:repeat(2,minmax(0,220px)) 1fr;align-items:end}
+.ev-check{display:flex;align-items:center;gap:6px;margin:0 0 9px;color:var(--mute);font-size:12.5px}
+#ev-table tr.hl-dial td{background:rgba(14,165,233,.09)}
+#ev-table tr.hl-dial td:first-child{box-shadow:inset 3px 0 #0ea5e9}
+#ev-table tr.hl-dial-sug td:first-child{box-shadow:inset 3px 0 rgba(14,165,233,.45)}
+.rev.dial{white-space:nowrap}
+.rev[aria-pressed=true][data-sem=dial]{border-color:#0ea5e9;color:#38bdf8;background:rgba(14,165,233,.12)}
+#gen-time{margin-left:8px}
+@media(max-width:767px){.tiles{grid-template-columns:repeat(2,1fr)}.ev-filters{grid-template-columns:1fr 1fr}.ev-check{grid-column:1/-1}}

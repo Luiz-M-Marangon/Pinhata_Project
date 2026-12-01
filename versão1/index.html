@@ -133,7 +133,7 @@
    </div>
 
    <div class="card">
-    <div class="card-head"><span>Consulta SQL</span><button class="btn" id="copy" type="button">Copiar</button></div>
+    <div class="card-head"><span>Consulta SQL <span class="meta" id="gen-time" aria-live="polite"></span></span><button class="btn" id="copy" type="button">Copiar</button></div>
     <!-- Editável: a revisão humana pode corrigir o SQL antes de validar/executar -->
     <div class="code"><textarea id="out" rows="8" spellcheck="false" placeholder="-- O SQL gerado aparecerá aqui. Você pode editá-lo antes de validar ou executar."></textarea></div>
     <p id="check" aria-live="polite"></p>
@@ -179,7 +179,7 @@
    <div class="card">
     <div class="card-head"><span>Acurácia por modelo</span><span class="meta" id="ev-total"></span></div>
     <div class="card-body">
-     <p class="hint"><strong>Sintaxe correta</strong>: o Firebird aceitou o SQL gerado, conferido automaticamente logo após a geração e antes de qualquer edição. <strong>Semântica correta</strong>: você marcou que a resposta do modelo atende à pergunta (marcação feita depois da execução, ou abaixo). <strong>Erros</strong>: geração sem SQL utilizável (cortada, vazia ou "I do not know"), SQL recusado pelo banco ou falha na execução. Gerações interrompidas e falhas de ambiente (servidor, Ollama ou banco fora do ar) não são registradas.</p>
+     <p class="hint"><strong>Sintaxe correta</strong>: o Firebird aceitou o SQL gerado, conferido automaticamente logo após a geração e antes de qualquer edição. <strong>Semântica correta</strong>: você marcou que a resposta do modelo atende à pergunta (marcação feita depois da execução, ou abaixo). <strong>Erros</strong>: geração sem SQL utilizável (cortada, vazia ou "I do not know"), SQL recusado pelo banco ou falha na execução. <strong>Correta, erro de dialeto Firebird</strong>: SQL recusado cuja lógica responde à pergunta, mas que usa sintaxe de outros bancos (LIMIT, ILIKE, TRUE/FALSE...); a ferramenta sugere os prováveis, mas só conta os que você marcar com "✓ dialeto". Esses continuam contando em "Retornaram erro". <strong>Tempo médio</strong>: do pedido ao fim da resposta, em todas as gerações registradas, inclusive as com erro; a primeira geração após trocar de modelo inclui o carregamento dele na memória. Gerações interrompidas e falhas de ambiente (servidor, Ollama ou banco fora do ar) não são registradas.</p>
      <ul class="legend" id="ev-legend"></ul>
      <div id="ev-models"></div>
     </div>
@@ -196,6 +196,7 @@
      <div class="ev-filters">
       <div><label for="ev-model">Modelo</label><select id="ev-model"></select></div>
       <div><label for="ev-cat">Situação</label><select id="ev-cat"></select></div>
+      <label class="ev-check"><input type="checkbox" id="ev-dial"> Só erros de dialeto Firebird (marcados ou prováveis)</label>
      </div>
      <div class="table-wrap ev-wrap"><table id="ev-table"></table></div>
      <p id="ev-empty" class="hint" hidden>Nenhuma pergunta registrada ainda. Gere SQL na tela Perguntar: cada geração entra aqui com o modelo usado.</p>

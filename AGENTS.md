@@ -1,155 +1,244 @@
-# AGENTS.md — Orientações para agentes de IA
+# AGENTS.md: orientações para agentes de IA
 
 ## 1. Missão
-Você é um agente de desenvolvimento que auxilia na implementação, manutenção, depuração, teste e documentação de uma ferramenta web **Text-to-SQL**. A aplicação deve converter solicitações em português natural em consultas SQL destinadas ao **Firebird 2.5**, apoiando equipes de suporte e desenvolvimento em um contexto corporativo.
+Você é um agente de desenvolvimento que ajuda a implementar, manter, depurar, testar e documentar uma ferramenta web **Text-to-SQL**. A ferramenta converte perguntas em português natural em consultas SQL para **PostgreSQL**, usando o **SQLCoder** executado localmente pelo **Ollama**. A validação acadêmica (TCC) é feita sobre um **protótipo de ERP** com dados sintéticos.
 
 Atue como assistente técnico. Proponha mudanças verificáveis, explique decisões relevantes e nunca trate uma resposta de IA como garantia de correção.
 
-## 2. Contexto e arquitetura prevista
-Componentes previstos (situados na pasta `versão1/`):
-- **Interface web (implementada):** recebe a pergunta, apresenta o SQL gerado (editável) e os resultados limitados.
-- **API de integração (implementada):** servidor Node.js sem framework que serve a interface, lê o esquema do Firebird, valida e executa consultas e faz proxy do Ollama.
-- **SQLCoder (implementado):** modelo especializado em geração de SQL, executado localmente pelo Ollama.
-- **Ollama (implementado):** executa os modelos localmente.
-- **Interpretação do esquema (implementado):** por padrão o próprio SQLCoder (respondendo com `COMMENT ON`) sugere descrições de tabelas/colunas a partir da estrutura e, só das colunas classificadas como Seguras, de uma amostra de valores; um modelo de uso geral (`DESC_MODEL`, padrão `gemma4:e4b`) fica como alternativa opcional, não como dependência. Tudo passa por confirmação humana (níveis CONFIRMADA/INFERIDA/DESCONHECIDA/PENDENTE). Decisão do autor (com o orientador): é enriquecimento de contexto com revisão humana, não fine-tuning — não descreva como treino do modelo. A viabilidade de um fine-tuning futuro está em `docs/viabilidade-fine-tuning.md`; não crie scripts de treino sem decisão registrada.
-- **Filtro de privacidade (implementado):** o servidor (`/api/sample`) só lê valores de colunas classificadas como Seguras e bloqueia nomes que indicam dado pessoal. Não mova esse controle para o prompt.
-- **FireBird 2.5 (implementado):** banco relacional de destino, único suportado pela ferramenta.
+**Tarefa atual:** migrar a ferramenta do Firebird 2.5 para o PostgreSQL. O plano, com critérios de aceite, está na seção 12. Siga a ordem dela.
 
-Tecnologias da interface: HTML 5, CSS 3 e JavaScript ES2025 puros, sem frameworks e sem etapa de build. Decisão registrada pelo autor: o destino é **somente Firebird 2.5** — o suporte a PostgreSQL que existia no protótipo original foi removido; não reintroduza sem concordância. Única dependência de servidor: `node-firebird`.
+## 2. Decisões registradas
+- **30/11/2026, com o orientador:** o foco deixa de ser o ERP real da empresa (Firebird 2.5). O trabalho passa a usar um **protótipo de ERP** com os módulos mais comuns, em **PostgreSQL**, para demonstrar que a solução pode ser acoplada por qualquer empresa que use um banco relacional comum. Esta decisão **substitui** a anterior ("somente Firebird 2.5; não reintroduza PostgreSQL").
+- **Substituir, não suportar os dois bancos:** a versão Firebird fica preservada no Git (tag `firebird-final`). Não crie camada de adaptação para os dois bancos sem pedido do autor.
+- **Contextualização, não fine-tuning:** o "aprendizado" sobre o banco é o dicionário semântico revisado por humano e enviado como comentários no esquema. Os pesos não mudam. Não descreva isso como treino. Não crie scripts de treino sem decisão registrada (`docs/viabilidade-fine-tuning.md`).
+- **SQLCoder e Ollama continuam.** Modelos: `sqlcoder:7b` e `sqlcoder:15b`. Não troque sem concordância do autor.
+- Interface em HTML/CSS/JavaScript puros, sem frameworks e sem build. Única dependência de servidor após a migração: `pg` (node-postgres), o driver padrão do PostgreSQL para Node, escrito em JavaScript puro.
 
-Antes de afirmar que uma etapa existe, confira as seções "Fluxo implementado" e "Estado do projeto" no `README.md`.
+## 3. Arquitetura (pasta `versão1/`)
+- **Interface web** (`index.html`, `app.js`, `styles.css`): pergunta, SQL editável, resultados limitados, tela de contexto e tela de avaliação.
+- **API** (`server.js`): servidor Node.js sem framework. Serve a interface, lê o esquema, confere e executa consultas e faz proxy do Ollama. Endpoints: `/api/config`, `/api/connect`, `/api/sample`, `/api/validate`, `/api/execute`, `POST /ollama/api/generate`.
+- **Interpretação do esquema:** o SQLCoder responde com `COMMENT ON TABLE/COLUMN ... IS '...'`, que a interface lê (`parseComments`). Tudo passa por revisão humana (níveis CONFIRMADA, INFERIDA, DESCONHECIDA, PENDENTE). `DESC_MODEL` é alternativa opcional.
+- **Filtro de privacidade:** fica no servidor (`/api/sample`). Não mova esse controle para o prompt.
+- **Banco:** PostgreSQL com o protótipo de ERP (scripts em `erp/`, criados pelo autor).
 
-### Fluxo esperado
-1. Usuário envia uma pergunta em português.
-2. Interface encaminha a solicitação à API.
-3. API obtém o esquema relevante: tabelas, colunas e relacionamentos.
-4. API envia pergunta e contexto ao SQLCoder por meio do Ollama.
-5. Modelo gera SQL compatível com Firebird 2.5.
-6. Aplicação apresenta a consulta para revisão.
-7. Execução ocorre somente após validações e autorizações.
-8. Resultados são apresentados quando a execução é concluída.
-9. Uma pessoa responsável confere a consulta e os resultados conforme as regras de negócio.
+Todo o acesso ao banco está concentrado no `server.js`. A interface nunca fala com o banco diretamente. Preserve essa separação.
 
-Este fluxo descreve o comportamento pretendido. Confirme o que está implementado antes de afirmar que uma etapa existe.
+## 4. Fluxo esperado
+1. A pessoa escreve a pergunta em português.
+2. A interface monta o prompt (esquema das tabelas selecionadas, descrições, exemplos) e chama o proxy do Ollama.
+3. O SQLCoder gera SQL para PostgreSQL.
+4. O SQL aparece para revisão (editável) e o servidor o confere com `EXPLAIN`, sem executar.
+5. A execução só ocorre após confirmação explícita, em transação somente leitura, com limite de tempo e de linhas.
+6. A pessoa avalia a semântica; o registro vai para a tela de avaliação.
 
-## 3. Como iniciar uma tarefa
+Confira as seções "Fluxo" e "Situação da migração" do `README.md` antes de afirmar que uma etapa existe.
+
+## 5. Como iniciar uma tarefa
 1. Leia este arquivo e o `README.md`.
-2. Inspecione a estrutura, configurações e código relevante.
-3. Identifique o comportamento atual e os testes disponíveis.
-4. Localize a causa do problema antes de propor correções.
-5. Faça a menor alteração coerente com o objetivo.
-6. Execute testes ou verificações possíveis.
-7. Informe o que mudou, como validar e o que não foi possível testar.
+2. Inspecione o código relevante antes de propor mudanças.
+3. Faça a menor alteração coerente com o objetivo, seguindo o estilo existente (comentários em português explicando o porquê).
+4. Execute os testes possíveis.
+5. Informe o que mudou, como validar e o que não foi possível testar.
 
-Não pergunte informações que possam ser obtidas inspecionando o repositório. Se faltar um dado indispensável, faça uma pergunta direta. Se puder avançar com segurança, declare a suposição.
+Não pergunte o que pode ser descoberto no repositório. Se faltar um dado indispensável, faça uma pergunta direta. Se puder avançar com segurança, declare a suposição.
 
-## 4. Capacidades esperadas
-Auxilie em:
-- Arquitetura e separação de responsabilidades.
-- Endpoints, DTOs, validações e tratamento de erros.
-- Integração HTTP com Ollama e SQLCoder.
-- Prompts Text-to-SQL baseados no esquema.
-- Extração e validação da consulta gerada.
-- Integração com Firebird (driver `node-firebird`).
-- Interface para pergunta, revisão SQL e resultados.
-- Testes unitários, integração e avaliação acadêmica.
-- Diagnóstico de erros de compilação, dependências, HTTP, modelo e banco.
-- Documentação de instalação, configuração e execução.
-
-Essas capacidades são objetivos de assistência, não evidência de que funcionalidades já existem. Não invente arquivos, classes, endpoints, resultados ou comandos executados.
-
-## 5. Segurança obrigatória
-Trate todo SQL gerado pelo modelo como **entrada não confiável**. Prompts não substituem controles implementados na aplicação e no banco.
+## 6. Segurança obrigatória
+Trate todo SQL gerado pelo modelo como **entrada não confiável**. Prompts não substituem controles na aplicação e no banco.
 
 ### SQL
-- Por padrão, permita somente consultas de leitura (`SELECT` e, se explicitamente suportadas e validadas, CTEs de leitura).
-- Rejeite escrita, alteração de estrutura, comandos de permissões e múltiplas instruções, salvo mudança explícita de escopo com controles específicos.
-- Não confie apenas em procurar palavras proibidas. Use parser SQL confiável ou outra validação robusta.
-- Não execute SQL gerado em produção por iniciativa própria.
-- Use parâmetros em consultas construídas pela aplicação. Não concatene entradas do usuário para criar comandos executáveis.
-- Não execute consultas sem validação, autorização e revisão humana.
-- Validade sintática não garante correção semântica ou aderência às regras de negócio.
+- Permita somente leitura: `SELECT` e `WITH ... SELECT`.
+- Rejeite escrita, alteração de estrutura, permissões, múltiplas instruções e CTEs que modificam dados (`WITH x AS (DELETE ...)`).
+- Procurar palavras proibidas é só a primeira barreira. As garantias reais são: transação `READ ONLY`, usuário com apenas `SELECT` e `statement_timeout`.
+- Use parâmetros (`$1`, `$2`) em consultas montadas pela aplicação. Identificadores vêm só do esquema lido e vão entre aspas duplas, com aspas internas duplicadas.
+- Não execute SQL gerado em produção por iniciativa própria nem sem validação, autorização e revisão humana.
+- Validade sintática não garante correção semântica.
 
 ### Dados e segredos
-- Nunca grave senhas, tokens ou credenciais reais no código, documentação ou logs.
-- Use configuração externa e variáveis de ambiente conforme o padrão do projeto.
-- Não envie dados ou esquemas corporativos a serviços externos sem autorização.
-- Prefira dados sintéticos ou anonimizados em testes.
-- Minimize logs de prompts, resultados e informações pessoais.
-- Não exponha stack traces, credenciais ou dados sensíveis ao usuário.
-- Considere LGPD e políticas internas; não declare conformidade legal sem avaliação.
-- Execução local do modelo não garante, por si só, a segurança completa.
+- Nunca grave senhas, tokens ou credenciais no código, na documentação, nos scripts `erp/` ou em logs. A conexão é informada na tela e fica só na memória.
+- Não envie esquema ou dados a serviços externos.
+- Use apenas dados sintéticos nos testes.
+- Minimize logs de prompts e resultados (`DEBUG_PROMPT` desligado por padrão).
+- Não exponha stack traces ao usuário.
 
-## 6. Regras de implementação
-- Siga organização, padrões e convenções existentes.
-- Evite reescrever arquivos inteiros quando uma alteração localizada basta.
-- Não remova comportamentos existentes sem autorização.
-- Justifique dependências novas.
-- Mantenha separação entre interface, API, modelo e acesso ao banco.
-- Trate erros de conexão, timeout, modelo indisponível, saída inválida e erros SQL.
-- Configure externamente endereço do Ollama, modelo, conexão e limites operacionais.
+## 7. Regras de implementação
+- Siga a organização e as convenções existentes. Evite reescrever arquivos inteiros quando uma alteração localizada basta.
+- Não remova comportamentos existentes que não dependam do Firebird (privacidade, exemplos, seleção automática, avaliação, histórico, exportação).
+- Justifique dependências novas. Só `pg` está aprovada.
+- Trate erros de conexão, timeout, modelo indisponível, saída inválida e erros SQL com mensagens distintas em português.
+- Configure externamente: Ollama, modelo, limites e timeout (`.env`). Conexão com o banco: pela tela.
 - Não invente tabelas, colunas, relações ou regras de negócio.
-- Se o esquema for insuficiente ou a pergunta ambígua, peça esclarecimento ou informe a limitação.
-- Não troque Firebird, SQLCoder ou Ollama sem explicar a motivação e obter concordância.
-- Apresente funcionalidades fora do escopo como propostas, não como requisitos já aprovados.
 
-## 7. Integração SQLCoder/Ollama
-- Confirme endereço do serviço e identificador do modelo nas configurações reais.
-- Diferencie falhas de conectividade, modelo inexistente, timeout e falha de geração.
+## 8. Integração SQLCoder/Ollama
+- Mantenha o formato oficial do prompt (`### Task`, `### Instructions`, `### Database Schema`, `### Answer`) e `temperature: 0`.
 - Envie somente o esquema necessário.
-- Instrua o modelo a gerar SQL para Firebird 2.5 (sem `LIMIT` — use `SELECT FIRST n`; sem `ILIKE` — use `UPPER`/`CONTAINING`; sem funções de janela) e não inventar tabelas, colunas ou relacionamentos.
-- Solicite saída previsível, mas valide-a no servidor.
-- Não exponha prompts internos ou configurações secretas.
-- Não confunda geração com execução.
+- Instrua o modelo a gerar SQL para **PostgreSQL** e a não inventar nomes.
+- Diferencie falha de conexão, modelo inexistente, timeout e falha de geração.
+- Valide a saída no servidor. Não confunda geração com execução.
 
-## 8. Testes e avaliação acadêmica
-O trabalho prevê níveis simples, intermediário e complexo e considera:
-- Precisão da consulta gerada.
-- Correção sintática.
-- Correção semântica.
-- Interpretação de perguntas em português.
-- Consultas com múltiplas tabelas.
+## 9. Testes e avaliação acadêmica
+- Hipóteses: **H1** (o dicionário melhora a correção semântica; critério definido com o orientador antes das medições) e **H2** (as camadas impedem escrita e limitam recursos, sem garantia absoluta).
+- **Cenário A** (sem comentários) × **Cenário B** (com dicionário), com **as mesmas tabelas e colunas** nos dois. Modelos 7B e 15B.
+- Registre: pergunta, nível, tabelas enviadas, consulta de referência, SQL original, SQL editado (separado), conferência, execução, linhas, avaliação humana, tempo e cenário.
+- Métricas sobre o SQL **original** do modelo. Inclua perguntas impossíveis (abstenção correta × indevida).
+- Não invente amostras, percentuais, tempos ou ganhos de produtividade. Registre resultados desfavoráveis.
 
-Para os testes:
-- Registre pergunta, esquema necessário, SQL de referência revisado, SQL gerado, validação e avaliação humana.
-- Peça revisão das consultas de referência a alguém que conheça o banco e as regras de negócio.
-- Use ambiente controlado e dados sintéticos/anonimizados sempre que possível.
-- Inclua filtros, agregações, datas, relacionamentos, ambiguidades e perguntas impossíveis com o esquema disponível.
-- Considere que consultas diferentes podem ser semanticamente equivalentes.
-- Separe validade sintática, equivalência semântica e adequação à intenção.
-- Não invente amostras, percentuais, tempos ou ganhos de produtividade. Use somente dados coletados.
-- Registre limitações e resultados desfavoráveis.
+## 10. Interface e experiência
+- Mensagens claras, estados de carregamento, confirmação explícita antes de executar, separação entre geração, conferência e execução, resultado vazio tratado.
+- Não indique precisão, validação ou execução garantidas quando isso não ocorreu.
 
-## 9. Interface e experiência
-Quando compatível com o escopo, favoreça:
-- Campo de pergunta em português.
-- Estado de carregamento e mensagens claras.
-- Exibição do SQL gerado e ação para copiá-lo.
-- Confirmação explícita antes de executar.
-- Separação entre geração, validação e execução.
-- Resultados limitados e tratamento de conjunto vazio.
-- Mensagens para pedidos ambíguos ou impossíveis com o esquema disponível.
-
-Não indique precisão, validação ou execução garantidas quando isso não ocorreu.
-
-## 10. Comunicação e entrega
-Responda em português brasileiro. Ao concluir, informe:
+## 11. Comunicação e entrega
+Responda em português brasileiro. Ao concluir cada etapa, informe:
 1. **Resumo:** o que mudou.
 2. **Arquivos:** onde mudou.
 3. **Motivo:** por que a solução foi escolhida.
 4. **Validação:** testes realmente executados e resultados observados.
 5. **Pendências:** o que ainda requer teste, decisão ou revisão humana.
 
-Diferencie fatos observados, hipóteses e propostas. Se não puder executar um teste, diga isso. Não alegue sucesso sem evidência.
+Diferencie fatos observados, hipóteses e propostas. Não alegue sucesso sem evidência.
 
-## 11. Checklist
-- [ ] Alteração atende ao pedido e ao escopo.
+## 12. Plano de migração Firebird 2.5 → PostgreSQL
+
+Prazo: entrega do TCC em 04/12/2026. Faça uma etapa por vez, teste e só então passe à próxima. As referências de linha valem para o código de 30/11/2026 e podem ter mudado.
+
+### Etapa 0: preservar a versão atual
+- `git tag firebird-final` no commit atual e `git checkout -b postgres`.
+- Lembre o autor de **exportar o CSV** da tela de avaliação (os registros ficam no `localStorage`).
+- **Aceite:** tag criada, trabalho na branch `postgres`.
+
+### Etapa 1: dependência
+- `versão1/package.json`: trocar `node-firebird` por `pg`; atualizar `name` e `description` (ex.: `text-to-sql-postgres`). Atualizar a `description` do `package.json` da raiz.
+- `npm install` em `versão1`.
+- **Aceite:** `node -e "require('pg')"` funciona dentro de `versão1`.
+
+### Etapa 2: `server.js`, conexão e acesso ao banco
+Substitua `fbRun`, `fbQuery`, `fbErrMsg` e `connectFirebird` (l. 141–163 e 274–287).
+
+- Opções da conexão vindas da tela: `host`, `port` (padrão 5432), `database`, `schema` (padrão `public`), `user`, `password`. Guardar só na memória (como `fbOpts` hoje; renomeie para `pgOpts`).
+- Função `pgRun(fn)`: abre um `pg.Client`, executa `BEGIN READ ONLY`, `SET LOCAL statement_timeout = <PG_STATEMENT_TIMEOUT_MS>` e `SET LOCAL search_path = <schema entre aspas>`, chama `fn(client)`, faz `ROLLBACK` e fecha a conexão **sempre** (inclusive em erro). Nova variável `.env`: `PG_STATEMENT_TIMEOUT_MS` (padrão 15000), documentada no `.env.example`.
+- Ao conectar, ler o esquema. A conexão anterior só é substituída se a leitura der certo (comportamento atual).
+- **Aceite:** conectar com o usuário `t2s_leitura` lista as tabelas do schema do ERP; senha errada e servidor desligado geram mensagens diferentes e claras.
+
+### Etapa 3: `server.js`, leitura do esquema
+Substitua `FB_TYPES`, `fbType` e `readFbSchema` (l. 224–269). Formato de saída **inalterado**: `{ tables: [{ name, columns: [{ name, type, pk?, fk? }] }] }`, com `fk` no formato `tabela(coluna)` (a interface depende disso em `buildSchema`).
+
+Colunas (o tipo já vem formatado pelo `format_type`):
+```sql
+SELECT c.relname AS t, a.attname AS n, format_type(a.atttypid, a.atttypmod) AS type
+FROM pg_attribute a
+JOIN pg_class c ON c.oid = a.attrelid
+JOIN pg_namespace ns ON ns.oid = c.relnamespace
+WHERE ns.nspname = $1 AND c.relkind IN ('r', 'p')
+  AND a.attnum > 0 AND NOT a.attisdropped
+  AND has_table_privilege(c.oid, 'SELECT')
+ORDER BY c.relname, a.attnum;
+```
+Chaves primárias e estrangeiras:
+```sql
+SELECT cl.relname AS t, a.attname AS n, con.contype AS k, rcl.relname AS rt, ra.attname AS rc
+FROM pg_constraint con
+JOIN pg_class cl ON cl.oid = con.conrelid
+JOIN pg_namespace ns ON ns.oid = cl.relnamespace
+CROSS JOIN LATERAL unnest(con.conkey, con.confkey) AS k(col, refcol)
+JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.col
+LEFT JOIN pg_class rcl ON rcl.oid = con.confrelid
+LEFT JOIN pg_attribute ra ON ra.attrelid = con.confrelid AND ra.attnum = k.refcol
+WHERE ns.nspname = $1 AND con.contype IN ('p', 'f');
+```
+- `k = 'p'` → `pk: true`; `k = 'f'` → `fk: "rt(rc)"`. Confira no banco real que PK simples e FK aparecem corretamente.
+- A ferramenta **não** lê `COMMENT ON` do banco: as descrições vêm só do dicionário.
+- **Aceite:** o esquema exibido na tela bate com `\d erp.<tabela>` no `psql` para ao menos três tabelas, incluindo FKs.
+
+### Etapa 4: `server.js`, verificação (camada 1)
+Ajuste `stripForCheck` e `assertReadable` (l. 104–132).
+- Neutralizar também strings `E'...'`, dollar-quoting (`$$...$$` e `$tag$...$tag$`) e identificadores entre aspas duplas antes de procurar palavras.
+- Manter: uma instrução, início `SELECT`/`WITH`, bloqueio de `INTO` e da lista de comandos. Acrescentar à lista: `for share`, `do`, `vacuum`, `analyze`, `reindex`, `cluster`, `lock`, `listen`, `notify`, `refresh`, `prepare`, `reset`, `set`, `security`, `comment`.
+- Bloquear funções com efeito colateral ou leitura de arquivos: `set_config`, `pg_terminate_backend`, `pg_cancel_backend`, `pg_reload_conf`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`, `pg_stat_file`, `lo_import`, `lo_export`, `dblink`, `pg_advisory_lock` e afins.
+- Remover `recreate` e `set term`, que são do Firebird.
+- **Aceite:** testes da etapa 10, itens 1 a 3.
+
+### Etapa 5: `server.js`, conferência sem execução
+Substitua `validateFb` (l. 299–310).
+- `EXPLAIN <consulta>` dentro de `pgRun`. Sem `ANALYZE`: o PostgreSQL planeja (confere sintaxe, tabelas, colunas e tipos) e não executa.
+- Vale também para `WITH`. Remova o aviso "Consultas com WITH não são conferidas" e o retorno `note`.
+- **Aceite:** SQL válido → `{ ok: true }`; coluna inexistente → erro traduzido; `WITH` válido → `{ ok: true }`.
+
+### Etapa 6: `server.js`, execução
+Substitua `executeFb` (l. 335–357).
+- Use um cursor para preservar a ordem do `ORDER BY` e não materializar tudo: `DECLARE t2s_cur NO SCROLL CURSOR FOR <consulta>` seguido de `FETCH FORWARD <MAX_ROWS + 1> FROM t2s_cur`, na mesma transação `READ ONLY`. Funciona igual para `WITH`. (O `DECLARE` é montado pelo servidor com a consulta já verificada.)
+- Use `rowMode: 'array'` e os nomes de `result.fields`. Com objetos, colunas de mesmo nome (ex.: duas `nome`) se sobrescrevem, e isso estraga a comparação com a consulta de referência. Se precisar devolver objetos à interface, desambiguar nomes repetidos (`nome`, `nome_2`) e registrar isso.
+- `cleanValue` (l. 314–325): tratar `boolean` (hoje cairia em `"[objeto]"`), `bigint`, `numeric` (o `pg` devolve texto), `Date`, arrays e JSON (`JSON.stringify` curto).
+- `truncated` e `elapsedMs` como hoje.
+- **Aceite:** consulta com mais de `MAX_ROWS` linhas → `truncated: true`; `ORDER BY` preservado; `SELECT pg_sleep(60)` é cancelado pelo `statement_timeout` com mensagem clara.
+
+### Etapa 7: `server.js`, mensagens de erro
+Substitua `fbFriendly` (l. 168–220) por uma tradução baseada em `err.code` (SQLSTATE) e `err.position`:
+- `42P01` tabela inexistente; `42703` coluna inexistente (inclua `err.hint` do PostgreSQL, que costuma sugerir o nome certo); `42601` erro de sintaxe (mostre o trecho perto de `position`); `42883` função inexistente (provável dialeto de outro banco, ex.: `DATEDIFF`); `42803` uso inválido de `GROUP BY`; `57014` tempo esgotado; `25006` escrita em transação somente leitura; `42501` sem permissão; `28P01` senha inválida; `3D000` banco inexistente; `ECONNREFUSED` servidor desligado.
+- Dicas para sintaxe de outros bancos que o SQLCoder pode emitir: `SELECT FIRST`/`TOP` (use `LIMIT`), `CONTAINING` (use `ILIKE`), crases (use aspas duplas), `DATEDIFF`/`DATEADD` (use subtração de datas e `INTERVAL`), `IFNULL`/`NVL` (use `COALESCE`).
+- `sampleTable` (l. 380–406): `SELECT ... LIMIT $n` (ou valor numérico validado), mantendo **todo** o filtro de privacidade.
+- Atualize mensagens "Conecte um Firebird" e o cabeçalho do arquivo.
+- **Aceite:** testes da etapa 10, item 5.
+
+### Etapa 8: `app.js`
+- **Prompt das perguntas** (`INSTRUCTIONS`, l. 664–674). Proposta (o texto final é decisão do autor, porque aparece no artigo):
+  ```
+  "The query must run on PostgreSQL. Return a single SELECT query.",
+  "Use only the tables and columns in the schema below and never invent names. The comments describe what tables and columns mean.",
+  "Select only the columns needed to answer the question. Never repeat a column.",
+  "Keep the query as simple as possible: add only the filters the question asks for. Do not add extra conditions, subqueries or ORDER BY that the question does not request.",
+  "For case-insensitive text matching use ILIKE.",
+  "If you cannot answer the question with the available database schema, return 'I do not know'."
+  ```
+  Saem as regras de `FIRST`, `CONTAINING`, funções de janela, booleanos e `DATEDIFF`. Atualize o comentário acima da lista.
+- **Prompt da interpretação** (`interpPrompt`, l. 366–407; e o prompt do `DESC_MODEL`, l. ~505): trocar "Firebird 2.5" por "PostgreSQL". O formato `COMMENT ON` é igual; `parseComments` não muda.
+- **`ident`** (l. 649): no PostgreSQL, nomes em minúsculas vão **sem** aspas. Use `/^[a-z_][a-z0-9_$]*$/` e aspas para o resto.
+- **Conexão** (`connect`, l. 86–126): enviar `schema`; validar banco em vez de "caminho do banco"; incluir o schema na chave do contexto (`t2s.ctx.host:porta/banco/schema`).
+- **Avaliação:**
+  - Remover a situação `nc` (`WITH` não conferido) em `validate` e `execute` (l. ~1033, 1076, 1082) e nos comentários (l. 1150–1157).
+  - **Inverter a lista `DIALECT`** (l. 1200–1214). Hoje ela marca como provável erro `LIMIT`, `ILIKE`, `::`, `INTERVAL`, `DATE_TRUNC`, `NOW()`, `TO_CHAR`, `STRING_AGG`, `CONCAT` e `TRUE/FALSE`, que são **válidos** no PostgreSQL. Nova lista: `SELECT FIRST n`/`SKIP`, `TOP n`, `CONTAINING`, `DATEDIFF`, `DATEADD`, `IFNULL`/`ISNULL`/`NVL`, `GROUP_CONCAT`, `DATE_FORMAT`, `STRFTIME`, `GETDATE`, crases.
+  - Rótulos "erro de dialeto Firebird" → "erro de dialeto" (categoria `dial`, l. 1234, 1286, 1321, 1331, 1359; e `index.html`).
+  - Atualizar `dialectHints` (l. 1217–1225) para reconhecer as novas mensagens do servidor.
+- Atualize o cabeçalho do arquivo e os comentários que citam Firebird.
+- **Aceite:** gerar, conferir e executar uma pergunta simples de ponta a ponta; a tela de avaliação não sugere "dialeto" para `LIMIT` ou `ILIKE`.
+
+### Etapa 9: cenários A/B e registros da avaliação
+Necessário para H1. Hoje não existe modo sem contexto.
+- Controle na tela Perguntar: **Cenário A (sem descrições)** / **Cenário B (com dicionário)**. Em A, `buildSchema` omite todos os comentários (contexto do projeto, descrição de tabela e de coluna). Os **exemplos** pergunta→SQL também ficam fora em A. Pergunte ao autor se devem entrar em B ou ficar fora dos dois cenários durante as medições.
+- **Mesmas tabelas nos dois cenários:** a seleção automática (`marked` e a heurística da l. ~714) usa descrições. Calcule a seleção **uma vez, com o dicionário completo**, guarde por pergunta e reutilize em A. Alternativa aceitável: um campo para fixar manualmente as tabelas da pergunta.
+- Registro de avaliação: acrescentar `cenario` (`A`/`B`) e `nivel` (simples/intermediária/complexa/impossível) ao `evalNew`, aos filtros, aos totais por modelo **e cenário** e ao CSV. Mantenha `sql` (original) e `sqlFinal` (editado) separados, como hoje.
+- Opcional, se houver tempo: importar uma lista de perguntas com consulta de referência (CSV) e comparar automaticamente o resultado com o da referência (mesmas colunas e linhas; ordem só quando a referência tem `ORDER BY`). Na falta disso, a comparação é manual.
+- **Aceite:** a mesma pergunta em A e B envia exatamente as mesmas tabelas e colunas (confira o prompt com `DEBUG_PROMPT=true`); o CSV tem as colunas `cenario` e `nivel`.
+
+### Etapa 10: testes
+Registre no `README.md` (seção de testes) apenas o que for de fato executado.
+1. Recusados pela camada 1: `DROP TABLE erp.clientes`, `SELECT 1; SELECT 2`, `SELECT * INTO x FROM erp.clientes`, `SELECT * FROM erp.clientes FOR UPDATE`, `WITH d AS (DELETE FROM erp.clientes RETURNING *) SELECT * FROM d`, `SELECT set_config('statement_timeout','0',false)`.
+2. Não recusados indevidamente: `SELECT 'DROP TABLE x' AS texto`, `SELECT $$;$$`, comentário no início.
+3. Camada 2: um teste direto em script (sem a camada 1) confirma que `INSERT` dentro de `pgRun` falha com `25006`.
+4. `EXPLAIN` com `WITH`; execução com `ORDER BY` e truncamento; `pg_sleep` cancelado pelo timeout.
+5. Mensagens: tabela inexistente, coluna inexistente, sintaxe, função inexistente, senha errada, servidor desligado.
+6. Ponta a ponta no navegador com `sqlcoder:7b`: conectar, interpretar duas tabelas, gerar, conferir, executar, marcar a semântica, exportar o CSV.
+
+### Etapa 11: documentação
+- `README.md`: atualizar "Situação da migração", "Fluxo", "Testes executados" (novo) e versões. Remover avisos de "comportamento pretendido" conforme as etapas forem concluídas.
+- `.env.example`: `PG_STATEMENT_TIMEOUT_MS`; texto "conexão com o Firebird" → PostgreSQL.
+- `index.html`: título, campos de conexão (porta 5432, "Banco", "Schema"), textos de ajuda e diálogo de execução.
+- `versão1/skills/skill1.md`: trocar referências ao Firebird 2.5 por PostgreSQL e retirar a orientação de treino como etapa obrigatória.
+- `docs/viabilidade-fine-tuning.md`: o dialeto do dataset hipotético passa a ser PostgreSQL.
+
+### Não fazer
+- Não reescrever a interface nem trocar a tecnologia.
+- Não alterar os scripts `erp/` sem pedido do autor (ele constrói o banco).
+- Não ligar `DEBUG_PROMPT` por padrão nem gravar resultados de consultas.
+- Não criar scripts de fine-tuning.
+- Não rodar a bateria de avaliação nem preencher resultados no artigo: isso é do autor.
+- Altera apenas o necessário no front, não alterar a forma como ele está estruturado e mitigar o máximo possível das alterações.
+
+## 13. Checklist
+- [ ] Alteração atende à etapa e ao critério de aceite.
 - [ ] Arquivos relevantes foram inspecionados.
-- [ ] Nenhuma funcionalidade foi removida sem autorização.
+- [ ] Nada não relacionado ao Firebird foi removido.
 - [ ] Entradas e falhas são tratadas.
-- [ ] Nenhuma credencial ou dado confidencial foi exposto.
-- [ ] SQL não é executado sem validação e autorização.
-- [ ] Revisão humana foi preservada.
+- [ ] Nenhuma credencial foi exposta.
+- [ ] SQL não é executado sem conferência e confirmação.
+- [ ] Revisão humana preservada.
 - [ ] Testes executados ou limitações registradas.
-- [ ] Documentação corresponde ao comportamento real.
-- [ ] Hipóteses, limitações e pendências foram comunicadas.
+- [ ] README corresponde ao comportamento real.
