@@ -625,7 +625,8 @@ function exportContext(sufixo){
   const dados = { formato: "t2s-contexto", versao: 1, banco: ctxKey.replace(/^t2s\.ctx\./, ""), exportadoEm: new Date().toISOString(), contexto: ctx };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
-  const base = (ctxKey.split(/[\\/]/).pop() || "banco").replace(/\.fdb$/i, "").replace(/[^\w-]+/g, "_");
+  // Nome do arquivo: banco e schema (ctxKey = t2s.ctx.servidor:porta/banco/schema).
+  const base = (ctxKey.replace(/^t2s\.ctx\./, "").split("/").slice(1).join("-") || "banco").replace(/[^\w-]+/g, "_");
   a.download = `contexto-${base}-${sufixo ? sufixo + "-" : ""}${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

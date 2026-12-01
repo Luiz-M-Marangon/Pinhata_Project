@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Text-to-SQL para Firebird</title>
+<title>Text-to-SQL para PostgreSQL</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,14 +19,14 @@
   <button class="nav" type="button" data-view="ask" id="nav-ask" disabled>Perguntar</button>
   <button class="nav" type="button" data-view="eval">Avaliação dos modelos</button>
  </nav>
- <p id="dbstate">Desconectado. Conecte um Firebird para liberar as perguntas.</p>
+ <p id="dbstate">Desconectado. Conecte ao PostgreSQL para liberar as perguntas.</p>
 </aside>
 <div id="overlay"></div>
 
 <main>
  <header>
   <button class="icon" id="menu" type="button" aria-label="Abrir menu" aria-expanded="true" aria-controls="side">☰</button>
-  <h1>Text-to-SQL <span>Firebird 2.5</span></h1>
+  <h1>Text-to-SQL <span>PostgreSQL</span></h1>
  </header>
 
  <div class="scroll"><div class="col">
@@ -49,7 +49,7 @@
         <option value="sqlcoder:15b">SQLCoder 15B (sqlcoder:15b) · mais lento</option>
        </select></div>
      </div>
-     <p class="hint">A senha não é salva em lugar nenhum (fica só na memória do servidor). Use um usuário de teste com permissão apenas de leitura (SELECT): é a proteção mais forte da ferramenta.</p>
+     <p class="hint">A senha não é salva em lugar nenhum (fica só na memória do servidor). Use o usuário somente leitura do protótipo (ex.: t2s_leitura, com permissão apenas de SELECT no schema do ERP): é a proteção mais forte da ferramenta. Schema em branco = public.</p>
      <div class="actions">
       <span id="conn-msg" role="status"></span>
       <button class="primary" id="connect" type="button">Conectar</button>
@@ -231,7 +231,7 @@
 <!-- Confirmação explícita antes de executar (requisito de segurança do projeto) -->
 <dialog id="dlg">
  <h2>Executar consulta?</h2>
- <p>A consulta será executada no Firebird conectado dentro de uma transação <strong>somente leitura</strong>, com retorno limitado a <strong id="dlg-rows"></strong> linhas.</p>
+ <p>A consulta será executada no PostgreSQL conectado dentro de uma transação <strong>somente leitura</strong>, com limite de tempo e retorno limitado a <strong id="dlg-rows"></strong> linhas.</p>
  <p class="hint">Revise o SQL antes de confirmar: a ferramenta garante a leitura, mas não corrige erros de lógica nem de regra de negócio.</p>
  <div class="actions">
   <button class="btn" id="dlg-cancel" type="button">Cancelar</button>

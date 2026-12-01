@@ -1,13 +1,15 @@
 ---
-name: sqlcoder-database-training
-description: Analisa bancos Firebird 2.5 utilizando SQLCoder, identifica o significado semântico de tabelas e colunas, constrói contexto para Text-to-SQL e prepara, avalia e executa estratégias de treinamento do próprio SQLCoder, respeitando rigorosamente a privacidade dos dados.
+name: sqlcoder-database-analysis
+description: Analisa bancos PostgreSQL utilizando SQLCoder, identifica o significado semântico de tabelas e colunas e constrói o contexto (dicionário semântico revisado por humano) para Text-to-SQL, respeitando rigorosamente a privacidade dos dados. O treinamento do SQLCoder é trabalho futuro opcional, não uma etapa obrigatória.
 ---
 
-# Skill: SQLCoder Database Analysis and Training
+# Skill: SQLCoder Database Analysis
+
+> **Atualização (30/11/2026):** o projeto passou a usar um protótipo de ERP em **PostgreSQL** (antes: Firebird 2.5). A especialização do SQLCoder é feita por **contextualização** (dicionário semântico enviado como comentários no esquema), sem alterar os pesos. O treinamento (fine-tuning) **não é etapa obrigatória**: é trabalho futuro, avaliado em `docs/viabilidade-fine-tuning.md`, e só pode começar com decisão registrada do autor. As seções 8 e 9 ficam como referência para esse trabalho futuro.
 
 ## 1. Objetivo
 
-Esta Skill orienta o desenvolvimento de uma solução capaz de preparar e especializar o modelo SQLCoder para trabalhar com bancos de dados Firebird 2.5.
+Esta Skill orienta o desenvolvimento de uma solução capaz de preparar o modelo SQLCoder, por meio de contexto semântico, para trabalhar com bancos de dados PostgreSQL.
 
 O objetivo é permitir que o SQLCoder compreenda a estrutura e o significado de um banco de dados específico, identificando:
 
@@ -19,7 +21,7 @@ O objetivo é permitir que o SQLCoder compreenda a estrutura e o significado de 
 - As regras de negócio que podem ser inferidas a partir da estrutura.
 - As relações necessárias para responder a perguntas em linguagem natural.
 
-Depois da análise, o sistema deverá utilizar esse conhecimento para preparar o SQLCoder para receber perguntas em português e gerar consultas SQL compatíveis com Firebird 2.5.
+Depois da análise, o sistema deverá utilizar esse conhecimento para preparar o SQLCoder para receber perguntas em português e gerar consultas SQL compatíveis com PostgreSQL.
 
 **O SQLCoder deve ser o modelo principal durante todo o processo. Não utilizar Gemma ou outro LLM como dependência obrigatória para interpretar o banco ou produzir os dados de treinamento.**
 
@@ -30,14 +32,14 @@ O agente de desenvolvimento deve:
 1. Inspecionar a arquitetura atual do projeto antes de propor alterações.
 2. Identificar a versão do SQLCoder utilizada e suas características.
 3. Identificar os recursos disponíveis no ambiente, incluindo hardware, memória e armazenamento.
-4. Analisar a estrutura do banco Firebird 2.5.
+4. Analisar a estrutura do banco PostgreSQL (schema do ERP).
 5. Classificar os campos conforme seu nível de sensibilidade.
 6. Impedir que informações sensíveis sejam encaminhadas ao modelo.
 7. Utilizar SQLCoder para interpretar a estrutura e os exemplos permitidos.
 8. Criar uma documentação semântica do banco.
-9. Preparar dados de treinamento a partir de exemplos sintéticos e consultas validadas.
-10. Avaliar a necessidade e a viabilidade do treinamento adicional.
-11. Executar experimentos controlados e comparar os resultados.
+9. Executar experimentos controlados (cenário A sem contexto × cenário B com o dicionário) e comparar os resultados.
+10. Somente como trabalho futuro e com decisão registrada: preparar dados de treinamento a partir de exemplos sintéticos e consultas validadas.
+11. Somente como trabalho futuro: avaliar a necessidade e a viabilidade do treinamento adicional.
 12. Documentar decisões, limitações e resultados.
 
 Não presumir que o treinamento seja necessário. Primeiro, verificar se o fornecimento de contexto semântico ao SQLCoder já é suficiente.
@@ -64,7 +66,7 @@ Com essas informações, deverá produzir uma documentação semântica estrutur
 
 **Etapa B — Geração de SQL**
 
-Após a preparação do contexto, receber perguntas em linguagem natural e produzir consultas SQL compatíveis com Firebird 2.5.
+Após a preparação do contexto, receber perguntas em linguagem natural e produzir consultas SQL compatíveis com PostgreSQL.
 
 Exemplo:
 
@@ -75,7 +77,7 @@ O modelo deverá identificar as tabelas e os relacionamentos necessários, inter
 
 ### 3.2 Verificação do modelo
 
-Antes de implementar qualquer estratégia de treinamento, verificar:
+Antes de propor qualquer estratégia de treinamento (trabalho futuro), verificar:
 
 - Qual variante do SQLCoder está instalada.
 - Quantidade de parâmetros.
@@ -136,7 +138,7 @@ Nunca encaminhar ao modelo informações como:
 
 A classificação deve considerar o conteúdo e o contexto, não somente o nome da coluna.
 
-Por exemplo, uma coluna chamada `OBSERVACAO` pode conter informações pessoais mesmo que seu nome não indique isso.
+Por exemplo, uma coluna chamada `observacao` pode conter informações pessoais mesmo que seu nome não indique isso.
 
 ### 4.3 Dados permitidos
 
@@ -200,24 +202,23 @@ Os logs devem registrar somente informações técnicas, como:
 
 Nunca registrar os valores bloqueados.
 
-## 5. Análise do banco Firebird 2.5
+## 5. Análise do banco PostgreSQL
 
 ### 5.1 Descoberta estrutural
 
-Utilizar as tabelas de sistema do Firebird para identificar a estrutura do banco.
+Utilizar o catálogo do PostgreSQL para identificar a estrutura do schema do ERP (a ferramenta já faz isso em `readPgSchema`, no `server.js`).
 
-Consultar, quando necessário e quando existente:
+Consultar, quando necessário:
 
-- `RDB$RELATIONS`
-- `RDB$RELATION_FIELDS`
-- `RDB$FIELDS`
-- `RDB$FIELD_DIMENSIONS`
-- `RDB$RELATION_CONSTRAINTS`
-- `RDB$REF_CONSTRAINTS`
-- `RDB$INDEX_SEGMENTS`
-- `RDB$INDICES`
-- `RDB$CHECK_CONSTRAINTS`
-- `RDB$TRIGGERS`
+- `pg_namespace` (schemas)
+- `pg_class` (tabelas: `relkind` `r` e `p`)
+- `pg_attribute` e `format_type` (colunas e tipos)
+- `pg_constraint` (chaves primárias, estrangeiras e `CHECK`)
+- `pg_index` (índices)
+- `has_table_privilege` (só o que o usuário pode ler)
+- `information_schema` (alternativa padrão SQL)
+
+A ferramenta **não** lê `COMMENT ON` do banco: as descrições vêm só do dicionário revisado.
 
 Identificar:
 - Tabelas de usuário.
@@ -251,14 +252,14 @@ O objetivo é descobrir o significado funcional do campo.
 
 Exemplo:
 
-Tabela: `PRODUTO`
+Tabela: `produtos`
 
 | Campo | Tipo | Interpretação |
 |---|---|---|
-| CODPRO | INTEGER | Identificador do produto |
-| DESPRO | VARCHAR | Descrição do produto |
-| PREPRO | NUMERIC | Preço do produto |
-| SITPRO | CHAR | Possível situação cadastral |
+| id | integer | Identificador do produto |
+| descricao | character varying | Descrição do produto |
+| preco | numeric(12,2) | Preço do produto |
+| situacao | character(1) | Possível situação cadastral |
 
 As interpretações são exemplos e devem ser confirmadas com a estrutura e o contexto do banco real.
 
@@ -268,7 +269,7 @@ Quando autorizado, utilizar amostras pequenas de valores não sensíveis para au
 
 Exemplo:
 
-Campo: `SITPRO`
+Campo: `situacao`
 
 Valores sintéticos:
 - A
@@ -294,23 +295,23 @@ Exemplo:
 
 ```json
 {
-  "database": "LOJA",
-  "dialect": "Firebird 2.5",
+  "database": "erp_tcc",
+  "dialect": "PostgreSQL",
   "tables": [
     {
-      "name": "PRODUTO",
+      "name": "produtos",
       "description": "Armazena os produtos comercializados.",
       "columns": [
         {
-          "name": "CODPRO",
-          "type": "INTEGER",
+          "name": "id",
+          "type": "integer",
           "meaning": "Identificador único do produto.",
           "confidence": "CONFIRMADA",
           "sensitive": false
         },
         {
-          "name": "DESPRO",
-          "type": "VARCHAR",
+          "name": "descricao",
+          "type": "character varying(120)",
           "meaning": "Descrição comercial do produto.",
           "confidence": "INFERIDA",
           "sensitive": false
@@ -345,7 +346,7 @@ Não transformar inferências em regras confirmadas automaticamente.
 
 ## 7. Preparação do SQLCoder para o banco
 
-Antes de realizar fine-tuning, implementar uma estratégia de contextualização.
+A contextualização é a estratégia adotada no projeto (implementada na ferramenta). O fine-tuning é trabalho futuro.
 
 ### 7.1 Contexto semântico
 
@@ -392,9 +393,11 @@ A atualização do banco não deve exigir automaticamente um novo treinamento.
 
 Sempre avaliar se basta atualizar o dicionário semântico.
 
-## 8. Preparação dos dados de treinamento
+## 8. Preparação dos dados de treinamento (trabalho futuro, opcional)
 
-O SQLCoder deverá ser utilizado para auxiliar na criação de exemplos de treinamento específicos para o banco.
+Esta seção só se aplica se o autor decidir treinar o modelo (decisão registrada). Não crie scripts de treino sem essa decisão.
+
+O SQLCoder poderá ser utilizado para auxiliar na criação de exemplos de treinamento específicos para o banco.
 
 ### 8.1 Origem dos exemplos
 
@@ -416,8 +419,8 @@ Utilizar uma estrutura consistente, por exemplo:
 ```json
 {
   "question": "Quais produtos estão cadastrados?",
-  "schema_context": "Tabela PRODUTO: CODPRO identifica o produto e DESPRO contém sua descrição.",
-  "sql": "SELECT CODPRO, DESPRO FROM PRODUTO"
+  "schema_context": "Tabela produtos: id identifica o produto e descricao contém sua descrição.",
+  "sql": "SELECT id, descricao FROM produtos"
 }
 ```
 
@@ -430,7 +433,7 @@ Cada exemplo deverá passar por:
 1. Verificação da pergunta.
 2. Verificação do contexto semântico.
 3. Verificação da sintaxe SQL.
-4. Verificação de compatibilidade com Firebird 2.5.
+4. Verificação de compatibilidade com PostgreSQL.
 5. Verificação de segurança.
 6. Execução controlada, quando autorizada.
 7. Revisão do resultado esperado.
@@ -451,9 +454,9 @@ Evitar que perguntas praticamente idênticas apareçam em conjuntos diferentes.
 
 O conjunto de teste deverá permanecer isolado durante o treinamento e os ajustes.
 
-## 9. Estratégia de treinamento
+## 9. Estratégia de treinamento (trabalho futuro, opcional)
 
-O agente deverá investigar qual estratégia é tecnicamente viável para a variante do SQLCoder instalada.
+Se e quando houver decisão registrada do autor, o agente deverá investigar qual estratégia é tecnicamente viável para a variante do SQLCoder instalada.
 
 Avaliar:
 
@@ -481,32 +484,26 @@ A escolha deve considerar:
 
 Não iniciar treinamento antes de documentar a estratégia escolhida e suas justificativas.
 
-## 10. Compatibilidade com Firebird 2.5
+## 10. Compatibilidade com PostgreSQL
 
-O SQLCoder deve produzir SQL compatível com o banco utilizado pelo projeto.
-
-Não assumir que os exemplos de treinamento originalmente utilizados pelo modelo sejam suficientes para garantir compatibilidade com Firebird.
+O SQLCoder deve produzir SQL compatível com o banco utilizado pelo projeto. Ele foi otimizado para o dialeto do PostgreSQL, mas pode emitir sintaxe de outros bancos.
 
 Observar especialmente:
 
-- Sintaxe de `SELECT`.
-- `JOIN`.
-- `GROUP BY`.
-- `ORDER BY`.
-- `FIRST` e `SKIP`.
-- `ROWS`.
-- Funções de data.
-- Funções de texto.
-- Conversões de tipos.
-- Subconsultas.
-- Expressões condicionais.
-- Tratamento de valores `NULL`.
-- Tipos numéricos.
-- Diferenças de sintaxe entre Firebird e PostgreSQL.
+- `LIMIT` e `OFFSET` (e não `SELECT FIRST`/`SKIP` ou `TOP`).
+- `ILIKE` para texto sem diferenciar maiúsculas (e não `CONTAINING`).
+- `boolean` com `true`/`false`.
+- Datas: subtração de datas, `INTERVAL`, `date_trunc`, `EXTRACT`, `CURRENT_DATE` (e não `DATEDIFF`/`DATEADD`/`GETDATE`).
+- Conversões com `CAST` ou `::`.
+- `COALESCE` (e não `IFNULL`/`NVL`/`ISNULL`).
+- `string_agg` (e não `GROUP_CONCAT`); `to_char` (e não `DATE_FORMAT`/`STRFTIME`).
+- Identificadores entre aspas duplas (e não crases); nomes minúsculos sem aspas.
+- `GROUP BY` completo para colunas fora das agregações.
+- Tratamento de valores `NULL` e tipos numéricos (`numeric`).
 
-Não utilizar sintaxe exclusiva de PostgreSQL ou MySQL sem verificar sua compatibilidade.
+A ferramenta reconhece essas construções de outros bancos e sugere a forma do PostgreSQL na mensagem de erro ("Sintaxe de outro banco").
 
-Todos os exemplos de treinamento deverão utilizar o dialeto correspondente ao Firebird 2.5.
+Se houver treinamento no futuro, todos os exemplos deverão utilizar o dialeto do PostgreSQL.
 
 ## 11. Segurança na geração e execução de SQL
 
@@ -545,7 +542,7 @@ Não executar SQL gerado diretamente em produção sem validação.
 
 ## 12. Avaliação dos resultados
 
-Comparar o SQLCoder original com a versão contextualizada e, posteriormente, com a versão treinada.
+Comparar o SQLCoder sem contexto com a versão contextualizada (e, se houver trabalho futuro, com uma versão treinada).
 
 Utilizar as mesmas perguntas e condições para todos os experimentos.
 
@@ -557,7 +554,7 @@ Avaliar:
 - Identificação correta das colunas.
 - Interpretação dos relacionamentos.
 - Compreensão dos campos de status.
-- Compatibilidade com Firebird 2.5.
+- Compatibilidade com PostgreSQL.
 - Validade sintática.
 - Execução correta.
 - Correspondência entre resultado obtido e resultado esperado.
@@ -566,21 +563,21 @@ Avaliar:
 
 ### 12.2 Experimentos
 
-Executar, no mínimo, três cenários:
+Executar os cenários abaixo (A e B estão implementados na ferramenta, com as mesmas tabelas e colunas nos dois e sem exemplos pergunta→SQL):
 
-**Cenário A — SQLCoder original**
+**Cenário A — SQLCoder sem contexto**
 
-Modelo sem documentação específica do banco.
+Modelo sem documentação específica do banco (esquema sem comentários).
 
 **Cenário B — SQLCoder contextualizado**
 
-Modelo original recebendo o dicionário semântico e contexto recuperado.
+Modelo original recebendo o dicionário semântico revisado.
 
-**Cenário C — SQLCoder treinado**
+**Cenário C — SQLCoder treinado (trabalho futuro, opcional)**
 
-Modelo adaptado com o dataset validado e recebendo o contexto necessário.
+Modelo adaptado com o dataset validado e recebendo o contexto necessário. Só faz sentido depois de A × B e com decisão registrada.
 
-Comparar os resultados para identificar se o treinamento realmente trouxe benefícios em relação à contextualização.
+Se o cenário C for feito, comparar os resultados para identificar se o treinamento realmente trouxe benefícios em relação à contextualização.
 
 Não considerar o treinamento bem-sucedido somente porque o modelo produz consultas aparentemente mais adequadas.
 
@@ -589,7 +586,7 @@ A avaliação deve considerar a execução e a correção dos resultados.
 ## 13. Arquitetura sugerida
 
 ```text
-                 BANCO FIREBIRD 2.5
+                 BANCO POSTGRESQL
                          |
                          v
                EXTRATOR DE METADADOS
@@ -610,19 +607,7 @@ A avaliação deve considerar a execução e a correção dos resultados.
            DICIONÁRIO SEMÂNTICO
                   |
                   v
-          GERAÇÃO DE DATASET
-                  |
-                  v
-             VALIDAÇÃO
-                  |
-                  v
-          TREINAMENTO OPCIONAL
-                  |
-                  v
-           SQLCODER ADAPTADO
-                  |
-                  v
-             INFERÊNCIA
+          REVISÃO HUMANA
                   |
                   v
           PERGUNTA EM PORTUGUÊS
@@ -637,8 +622,11 @@ A avaliação deve considerar a execução e a correção dos resultados.
           VALIDAÇÃO DO SQL
                   |
                   v
-          CONSULTA FIREBIRD
+          CONSULTA POSTGRESQL
+          (EXPLAIN; execução READ ONLY após confirmação)
 ```
+
+Trabalho futuro (opcional): dicionário semântico → geração de dataset → validação → treinamento → SQLCoder adaptado.
 
 ## 15. Fluxo obrigatório de desenvolvimento
 
@@ -646,7 +634,7 @@ Ao receber uma solicitação relacionada a esta Skill:
 
 1. Inspecionar o projeto atual.
 2. Identificar a tecnologia e a arquitetura existentes.
-3. Verificar a versão do Firebird.
+3. Verificar a versão do PostgreSQL (`SELECT version();`).
 4. Verificar a variante do SQLCoder.
 5. Verificar o ambiente Ollama.
 6. Verificar hardware e recursos disponíveis.
@@ -657,7 +645,7 @@ Ao receber uma solicitação relacionada a esta Skill:
 11. Documentar os resultados.
 12. Evitar alterações desnecessárias na arquitetura existente.
 
-Não criar scripts de treinamento antes de verificar a compatibilidade entre modelo, pesos, tokenizador e framework.
+Não criar scripts de treinamento sem decisão registrada do autor e antes de verificar a compatibilidade entre modelo, pesos, tokenizador e framework.
 
 Não baixar ou substituir modelos sem autorização.
 
@@ -674,8 +662,8 @@ Não utilizar dados sensíveis em testes.
 - Não considerar inferências como fatos confirmados.
 - Não iniciar fine-tuning sem uma avaliação de necessidade.
 - Priorizar contextualização semântica antes de alterar pesos.
-- Utilizar exclusivamente SQL compatível com Firebird 2.5.
-- Validar todos os exemplos de treinamento.
+- Utilizar exclusivamente SQL compatível com PostgreSQL.
+- Validar todos os exemplos (pergunta→SQL e, se houver, de treinamento).
 - Não executar consultas potencialmente destrutivas.
 - Não modificar o banco original durante a análise.
 - Não comprometer a capacidade geral do modelo sem demonstrar benefício.
@@ -685,15 +673,15 @@ Não utilizar dados sensíveis em testes.
 
 Ao final do processo, deverá existir uma solução capaz de:
 
-1. Conectar-se a um banco Firebird 2.5.
+1. Conectar-se a um banco PostgreSQL (schema escolhido, usuário somente leitura).
 2. Extrair automaticamente seus metadados.
 3. Classificar campos e bloquear informações sensíveis.
 4. Utilizar SQLCoder para interpretar a estrutura.
 5. Construir um dicionário semântico do banco.
 6. Preparar contexto para perguntas em linguagem natural.
-7. Criar datasets sintéticos e validados.
-8. Treinar ou adaptar SQLCoder quando tecnicamente justificável.
-9. Gerar consultas SQL compatíveis com Firebird 2.5.
+7. Gerar consultas SQL compatíveis com PostgreSQL.
+8. Trabalho futuro (opcional): criar datasets sintéticos e validados.
+9. Trabalho futuro (opcional): treinar ou adaptar o SQLCoder quando tecnicamente justificável.
 10. Avaliar a precisão das consultas produzidas.
 
 O resultado deve ser uma solução modular, segura, reproduzível e capaz de ser adaptada a diferentes bancos de dados sem exigir que o modelo seja treinado novamente a cada alteração estrutural.

@@ -2,8 +2,8 @@
 
 Projeto acadêmico (TCC) que desenvolve e avalia uma ferramenta capaz de converter perguntas em português natural em consultas SQL válidas, usando um modelo de linguagem pequeno (SLM, o **SQLCoder**) executado **localmente** pelo **Ollama**. A validação é feita sobre um **protótipo de ERP** construído com os módulos mais comuns desse tipo de sistema, em **PostgreSQL**, com dados **sintéticos**.
 
-> **Status (30/11/2026): em migração do Firebird 2.5 para PostgreSQL.**
-> A versão anterior funcionava somente com Firebird 2.5 e o banco de um ERP real. Por orientação do professor (30/11/2026), o trabalho passou a usar um protótipo de ERP em PostgreSQL, para demonstrar que a solução pode ser acoplada por qualquer empresa que use um banco relacional comum. A seção **"Situação da migração"** mostra o que já está pronto e o que falta. Até ela ser concluída, partes deste README descrevem o **comportamento pretendido**, e não o código atual. As instruções detalhadas para quem for alterar o código estão no `AGENTS.md`.
+> **Status (30/11/2026): código migrado do Firebird 2.5 para PostgreSQL (branch `postgres`).**
+> A versão anterior funcionava somente com Firebird 2.5 e o banco de um ERP real. Por orientação do professor (30/11/2026), o trabalho passou a usar um protótipo de ERP em PostgreSQL, para demonstrar que a solução pode ser acoplada por qualquer empresa que use um banco relacional comum. O código da ferramenta já está em PostgreSQL e coberto por testes automáticos sem banco; **falta conferir com o banco do protótipo** (scripts `erp/`, em construção pelo autor) e com o Ollama no navegador. Veja **"Situação da migração"** e **"Testes executados"**. As instruções para quem for alterar o código estão no `AGENTS.md`.
 
 ## Objetivo
 
@@ -33,12 +33,12 @@ A ferramenta não substitui a compreensão do banco nem a revisão das regras de
 |---|---|
 | 1. Usuário escreve a pergunta em português | Implementado |
 | 2. Interface envia a pergunta ao servidor | Implementado (proxy `/ollama/`) |
-| 3. Servidor lê o esquema (tabelas, colunas, PK/FK) e junta as descrições revisadas | Implementado para Firebird; **migrar para PostgreSQL** |
+| 3. Servidor lê o esquema (tabelas, colunas, PK/FK) do schema escolhido e a interface junta as descrições revisadas | Implementado (catálogo do PostgreSQL); conferir com o banco do protótipo |
 | 4. Pergunta e contexto vão ao SQLCoder via Ollama | Implementado (streaming, botão Parar, `temperature: 0`) |
-| 5. Modelo gera SQL para PostgreSQL | **Migrar** (hoje o prompt pede Firebird 2.5) |
-| 6. SQL apresentado para revisão (editável) e conferido sem execução | Implementado para Firebird; **migrar** (`EXPLAIN`) |
-| 7. Execução só após conferência e confirmação explícita | Implementado para Firebird; **migrar** |
-| 8. Resultados com limite de linhas e tratamento de conjunto vazio | Implementado; **migrar** o limite |
+| 5. Modelo gera SQL para PostgreSQL | Implementado (prompt pede PostgreSQL; cenários A/B para a avaliação) |
+| 6. SQL apresentado para revisão (editável) e conferido sem execução | Implementado (`EXPLAIN`, inclusive com `WITH`) |
+| 7. Execução só após conferência e confirmação explícita | Implementado (transação `READ ONLY` e `statement_timeout`) |
+| 8. Resultados com limite de linhas e tratamento de conjunto vazio | Implementado (cursor com `FETCH` de `MAX_ROWS + 1`) |
 | 9. Revisão final por pessoa responsável | Responsabilidade humana; a avaliação semântica é registrada na tela |
 
 ## Estrutura do repositório
@@ -49,7 +49,7 @@ projeto/
 ├── README.md            # este arquivo
 ├── docs/
 │   └── viabilidade-fine-tuning.md  # avaliação (sem scripts) do treino do SQLCoder
-├── erp/                 # A CRIAR: protótipo de ERP em PostgreSQL
+├── erp/                 # protótipo de ERP em PostgreSQL (em construção pelo autor)
 │   ├── 01_esquema.sql   # tabelas, PK, FK, CHECK
 │   ├── 02_dados.sql     # dados sintéticos reproduzíveis (setseed + generate_series)
 │   └── 03_permissoes.sql # usuário somente leitura (sem senha no arquivo)
@@ -60,7 +60,8 @@ projeto/
     ├── app.js           # interface: contexto, prompt, geração, validação, execução, avaliação
     ├── server.js        # API: esquema, validação, execução, proxy do Ollama
     ├── prototipo.html   # protótipo histórico (gerava SQL PostgreSQL); só registro
-    ├── skills/skill1.md # skill de análise do banco (texto ainda cita Firebird)
+    ├── skills/skill1.md # skill de análise do banco (PostgreSQL; treino só como trabalho futuro)
+    ├── testes/          # npm test (sem banco) e npm run test:banco (com o PostgreSQL real)
     ├── debug/           # diagnóstico opcional (DEBUG_PROMPT=true)
     ├── package.json
     └── .env.example
@@ -130,11 +131,11 @@ O `npm start` e o `npm install` funcionam na raiz (atalho para `versão1`) ou de
    - **2. Interpretação:** um backup JSON do contexto é baixado antes; o modelo interpreta uma tabela por vez (tabelas largas em lotes de 25 colunas). A interpretação é cronometrada e o tempo fica salvo no contexto.
    - **3. Revisar e confirmar:** níveis **INFERIDA**, **CONFIRMADA**, **DESCONHECIDA** e **PENDENTE**. Editar uma inferida a confirma; apagar o texto a descarta.
    - **Exportar/Importar contexto** salva ou carrega o dicionário e os exemplos em JSON.
-4. Escreva a pergunta → **Gerar SQL** (ou Ctrl+Enter). A primeira geração é mais lenta porque o modelo é carregado na memória.
+4. Escreva a pergunta → **Gerar SQL** (ou Ctrl+Enter). A primeira geração é mais lenta porque o modelo é carregado na memória. Nas medições do TCC, escolha antes o **Cenário da avaliação** (A ou B) e o **Nível da pergunta** (veja "Avaliação").
 5. Revise o SQL (editável). O servidor confere a consulta com `EXPLAIN`, **sem executá-la**.
 6. **Executar consulta** → confirme → resultados limitados a `MAX_ROWS`, com tempo e aviso de truncamento.
 7. Marque se a resposta do modelo está **semanticamente correta**. Se o SQL foi editado, a marcação vale para a resposta **original** do modelo.
-8. **Avaliação dos modelos**: por modelo (e por cenário A/B, após a migração), totais de sintaxe correta, semântica correta, erros e tempo médio; lista das perguntas com filtros; **Exportar CSV**.
+8. **Avaliação dos modelos**: por modelo e por cenário (A/B), totais de sintaxe correta, semântica correta, erros e tempo médio; lista das perguntas com filtros; **Exportar CSV**.
 
 ## Avaliação (protocolo do TCC)
 
@@ -184,7 +185,7 @@ A conexão com o banco (servidor, porta, banco, schema, usuário, senha) é info
 
 ## Segurança
 
-O SQL gerado pelo modelo é tratado como **entrada não confiável**. Camadas independentes (comportamento pretendido após a migração):
+O SQL gerado pelo modelo é tratado como **entrada não confiável**. Camadas independentes:
 
 1. **Verificação no servidor** (`assertReadable`): uma única instrução iniciando com `SELECT` ou `WITH`, depois de remover comentários e neutralizar strings (inclusive `E'...'` e `$$...$$`); bloqueia escrita, administração, `SELECT INTO`, `FOR UPDATE`/`FOR SHARE` e funções perigosas (`set_config`, `pg_terminate_backend`, `pg_cancel_backend`, `pg_read_file`, `lo_import`, `dblink`...). Não é um parser completo: é a primeira barreira.
 2. **Transação somente leitura** (`BEGIN READ ONLY`): o próprio PostgreSQL recusa escrita.
@@ -202,7 +203,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 |---|---|
 | Versão Firebird preservada (tag `firebird-final`) e trabalho na branch `postgres` | Concluído (30/11) |
 | Banco do protótipo de ERP (`erp/01..03`) | Em construção pelo autor (30/11) |
-| Driver `pg` no lugar de `node-firebird` | Dependência trocada (30/11); o `server.js` passa a usá-la na etapa 2 |
+| Driver `pg` no lugar de `node-firebird` | Concluído (30/11) |
 | Conexão (`pgRun`: `BEGIN READ ONLY`, `statement_timeout`, `search_path`) | Implementada (30/11); erros de conexão testados, conexão bem-sucedida a conferir com o banco do protótipo |
 | Leitura do esquema pelo catálogo do PostgreSQL | Implementada (30/11); montagem de PK/FK testada com dados simulados; falta conferir com `\d` no banco do protótipo |
 | Verificação da camada 1 (`assertReadable`) para PostgreSQL | Concluída (30/11); `npm test` em `versão1` (testes em `versão1/testes/`) |
@@ -211,7 +212,8 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Erros do PostgreSQL traduzidos em dicas | Implementada (30/11); testada com erros simulados, falta conferir no banco do protótipo |
 | Prompts sem regras do Firebird | Concluído (30/11); texto final das instruções é decisão do autor |
 | Lista de "erro de dialeto" da avaliação adaptada | Concluído (30/11) |
-| Interface: campo Schema, porta 5432, contexto por banco e schema | Concluído (30/11); demais textos da tela na etapa 11 |
+| Interface: campo Schema, porta 5432, contexto por banco e schema, textos da tela | Concluído (30/11) |
+| Documentação (`README`, `.env.example`, `skill1.md`, `viabilidade-fine-tuning.md`) | Concluído (30/11) |
 | Cenários A/B com as mesmas tabelas | Concluído (30/11); exemplos fora dos dois cenários (decisão do autor) |
 | Testes automáticos sem banco (`npm test`) | Concluído (30/11): 24 testes passando |
 | Testes com o banco real (`npm run test:banco`) | Script pronto; aguarda o `erp_tcc` e a senha do autor |

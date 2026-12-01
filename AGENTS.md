@@ -234,6 +234,7 @@ Registre no `README.md` (seção de testes) apenas o que for de fato executado.
 - `index.html`: título, campos de conexão (porta 5432, "Banco", "Schema"), textos de ajuda e diálogo de execução.
 - `versão1/skills/skill1.md`: trocar referências ao Firebird 2.5 por PostgreSQL e retirar a orientação de treino como etapa obrigatória.
 - `docs/viabilidade-fine-tuning.md`: o dialeto do dataset hipotético passa a ser PostgreSQL.
+- **Situação (30/11/2026): concluída.** `README.md`: aviso de status, "Fluxo", estrutura (pasta `testes/`), segurança sem "comportamento pretendido", "Situação da migração" e "Testes executados" (etapa 10). `.env.example` já atualizado na etapa 2. `index.html`: título, cabeçalho, estado da conexão, ajuda da conexão (usuário somente leitura, schema em branco = `public`) e diálogo de execução. `app.js`: nome do arquivo de contexto exportado usa banco e schema (antes tirava `.fdb` do caminho). `skill1.md`: PostgreSQL (catálogo `pg_*`, compatibilidade e exemplos em minúsculas), nome `sqlcoder-database-analysis`, treino marcado como trabalho futuro opcional (seções 8, 9, cenário C e arquitetura). `viabilidade-fine-tuning.md`: dialeto PostgreSQL. Menções restantes ao Firebird são históricas (README "Histórico", registros antigos com `nc`, dicas "SELECT FIRST (Firebird)" no servidor, `prototipo.html`, `debug/`).
 
 ### Não fazer
 - Não reescrever a interface nem trocar a tecnologia.

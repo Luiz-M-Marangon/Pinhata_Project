@@ -60,7 +60,7 @@ Usar as **mesmas perguntas** e a tela **Avaliação dos modelos** (sintaxe, sem�
 - **Fontes permitidas:** exemplos pergunta → SQL já conferidos no banco (tela 1), registros da avaliação marcados como **semanticamente corretos** e revisados por alguém que conheça as regras de negócio, perguntas sintéticas.
 - **Proibido:** usar automaticamente SQL gerado pelo modelo como resposta correta (reforça erros) e incluir valores de colunas sensíveis ou desconhecidas.
 - **Divisão:** treino, validação e teste, sem perguntas quase idênticas em conjuntos diferentes. O teste fica isolado até o fim.
-- **Dialeto:** todo SQL do dataset em Firebird 2.5 (sem `LIMIT`, `ILIKE`, booleanos ou funções de janela).
+- **Dialeto:** todo SQL do dataset em PostgreSQL, o banco do protótipo de ERP (desde 30/11/2026; antes era Firebird 2.5). O SQLCoder já foi otimizado para esse dialeto, o que reduz a necessidade de treino só para corrigir sintaxe.
 
 ## 8. Riscos
 
