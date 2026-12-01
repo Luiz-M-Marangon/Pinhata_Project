@@ -1,8 +1,8 @@
 /* =============================================================================
- * Interface da ferramenta Text-to-SQL — Firebird 2.5 + SQLCoder via Ollama
+ * Interface da ferramenta Text-to-SQL — PostgreSQL + SQLCoder via Ollama
  * -----------------------------------------------------------------------------
  * Como a tela funciona:
- *   Tela 1 (Conexão e contexto): conecta ao Firebird e segue três etapas:
+ *   Tela 1 (Conexão e contexto): conecta ao PostgreSQL e segue três etapas:
  *     seleciona e classifica (privacidade) as tabelas/colunas, o modelo
  *     (SQLCoder por padrão) interpreta o significado de cada uma e a pessoa
  *     confirma ou corrige. Essas descrições entram no prompt das perguntas —
@@ -31,11 +31,11 @@ const store = {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&" + "amp;", "<": "&" + "lt;", ">": "&" + "gt;", '"': "&" + "quot;" }[c]));
 
 /* ---------- estado da sessão (só na memória da página) ---------- */
-let db = null;      // esquema lido do Firebird: { tables: [{ name, columns: [{ name, type, pk, fk }] }] }
+let db = null;      // esquema lido do PostgreSQL: { tables: [{ name, columns: [{ name, type, pk, fk }] }] }
 let ctx = { project: "", tables: {} }; // descrições escritas pelo usuário
 let ctxKey = "";    // chave do localStorage das descrições (uma por banco conectado)
 let sql = "";       // SQL atual (gerado pelo modelo ou editado à mão)
-let checked = null; // resultado da última validação: null ou { ok, note }
+let checked = null; // resultado da última conferência (EXPLAIN): null ou { ok }
 let controller = null; // AbortController: permite interromper a geração
 let maxRows = 200;  // limite de linhas por execução (confirmado em /api/config)
 let numCtx = 8192;  // janela de contexto do modelo em tokens (confirmada em /api/config)
@@ -82,22 +82,23 @@ function explain(err){
   return err.message;
 }
 
-/* ---------- conexão com o Firebird ---------- */
+/* ---------- conexão com o PostgreSQL ---------- */
 async function connect(){
   const cfg = {
-    host: $("host").value.trim(), port: $("port").value.trim(), database: $("database").value.trim(),
+    host: $("host").value.trim(), port: $("port").value.trim() || "5432", database: $("database").value.trim(),
+    schema: $("schema").value.trim() || "public",
     user: $("user").value.trim(), password: $("password").value
   };
-  if (!cfg.host || !cfg.database || !cfg.user) return toast("Informe servidor, caminho do banco e usuário.", "error");
+  if (!cfg.host || !cfg.database || !cfg.user) return toast("Informe servidor, banco e usuário.", "error");
   const msg = $("conn-msg");
   $("connect").disabled = true; msg.style.color = ""; msg.textContent = "Conectando…";
   try{
     // O servidor conecta, lê o esquema e devolve { tables: [...] }.
     db = await post("/api/connect", cfg);
     // Guarda a conexão SEM a senha, para preencher o formulário na próxima vez.
-    store.set("t2s.conn", { host: cfg.host, port: cfg.port, database: cfg.database, user: cfg.user });
-    // As descrições de contexto são guardadas por banco (host:porta/caminho).
-    ctxKey = `t2s.ctx.${cfg.host}:${cfg.port}/${cfg.database}`;
+    store.set("t2s.conn", { host: cfg.host, port: cfg.port, database: cfg.database, schema: cfg.schema, user: cfg.user });
+    // As descrições de contexto são guardadas por banco e schema (host:porta/banco/schema).
+    ctxKey = `t2s.ctx.${cfg.host}:${cfg.port}/${cfg.database}/${cfg.schema}`;
     ctx = store.get(ctxKey, { project: "", tables: {} });
     ctx.examples ??= []; // contextos salvos antes dos exemplos não têm o campo
     // Banco novo: começa sem nada selecionado (a pessoa escolhe o que interpretar).
@@ -112,7 +113,7 @@ async function connect(){
     $("ex-card").hidden = false;
     $("nav-ask").disabled = false;
     $("dbstate").className = "on";
-    $("dbstate").textContent = `Conectado a ${cfg.database} em ${cfg.host}. ${db.tables.length} tabela(s).`;
+    $("dbstate").textContent = `Conectado a ${cfg.database} (schema ${cfg.schema}) em ${cfg.host}. ${db.tables.length} tabela(s).`;
     msg.style.color = "var(--ok)"; msg.textContent = `Conectado. ${db.tables.length} tabela(s) encontrada(s).`;
   }catch(err){
     msg.style.color = "var(--bad)"; msg.textContent = explain(err);
@@ -155,7 +156,8 @@ const colsSel = t => t.columns.filter(col => !tctx(t.name).skip[col.name]);
 // (mesma lista que ele usa para bloquear). Estas colunas ficam travadas em "Sensível".
 let sensRe = /(CPF|CNPJ|^RG$|^RG_|_RG$|EMAIL|E_MAIL|FONE|CELULAR|SENHA|PASSWORD|TOKEN|ENDERE|LOGRADOURO|NASC|AGENCIA|CONTA_?CORRENTE|CARTAO|SALARIO)/i;
 let maskSensitive = true;
-const forcedSens = (col) => maskSensitive && (sensRe.test(col.name) || col.type.startsWith("BLOB"));
+// Binário no PostgreSQL é bytea (tipo vindo do format_type); o servidor também nunca o lê.
+const forcedSens = (col) => maskSensitive && (sensRe.test(col.name) || /^bytea\b/i.test(col.type));
 const clsOf = (t, col) => forcedSens(col) ? "sensivel" : (tctx(t).cls[col.name] || "desconhecido");
 const safeCols = t => colsSel(t).filter(col => clsOf(t.name, col) === "seguro").map(col => col.name);
 const CLS_LABEL = { seguro: "Segura", desconhecido: "Desconhecida", sensivel: "Sensível" };
@@ -295,7 +297,7 @@ function onContextInput(e){
 // Etapa A da skill: o modelo lê a estrutura (nomes, tipos, chaves,
 // relacionamentos) e, só das colunas Seguras, uma amostra de valores; devolve
 // o significado da tabela e de cada coluna. Padrão: o próprio SQLCoder, que
-// responde no formato que conhece (comandos COMMENT ON do Firebird). Alternativa
+// responde no formato que conhece (comandos COMMENT ON do PostgreSQL). Alternativa
 // opcional: o modelo de uso geral DESC_MODEL (ex.: gemma4:e4b), que responde em JSON.
 // Não é treinamento: os pesos do modelo não mudam. O resultado vira o contexto
 // (dicionário semântico) enviado ao SQLCoder junto com cada pergunta.
@@ -363,7 +365,7 @@ const relsOf = t => [
   ...db.tables.flatMap(o => o.columns.filter(col => col.fk && col.fk.startsWith(t.name + "(")).map(col => `${o.name}.${col.name} referencia ${col.fk}`))
 ];
 
-/* --- interpretação pelo SQLCoder: pede comandos COMMENT ON do Firebird --- */
+/* --- interpretação pelo SQLCoder: pede comandos COMMENT ON do PostgreSQL --- */
 // O SQLCoder foi treinado só para escrever SQL; por isso a interpretação é
 // pedida como SQL que documenta a tabela (COMMENT ON TABLE/COLUMN ... IS '...'),
 // no mesmo formato de prompt usado nas perguntas. A resposta é lida por
@@ -384,7 +386,7 @@ function interpPrompt(t, cols, amostra, withTable){
   const first = withTable ? `TABLE ${qn} IS '` : `COLUMN ${qn}.${ident(cols[0].name)} IS '`;
   const prefill = "COMMENT ON " + first;
   const prompt = `### Task
-Generate Firebird 2.5 COMMENT ON statements that document the table ${qn} and its columns. Write every comment in Brazilian Portuguese.
+Generate PostgreSQL COMMENT ON statements that document the table ${qn} and its columns. Write every comment in Brazilian Portuguese.
 
 ### Instructions
 - Write ${withTable ? "one COMMENT ON TABLE statement, then " : ""}one COMMENT ON COLUMN statement for each column listed below, in the same order, and nothing else.
@@ -502,7 +504,7 @@ function descPrompt(t, amostra){
     return `- ${col.name} ${col.type}${col.pk ? " CHAVE PRIMÁRIA" : ""} | ${sampleText(amostra.columns[col.name] || {})}${atual}`;
   });
   const descAtual = c.desc.trim() && levelOf(t.name, TBL) === "CONFIRMADA" ? `\nDescrição da tabela escrita pelo usuário: "${oneLine(c.desc)}"` : "";
-  return `Você é um analista de dados. Explique em português do Brasil o que representa a tabela ${t.name} de um banco Firebird e o que significa cada coluna.
+  return `Você é um analista de dados. Explique em português do Brasil o que representa a tabela ${t.name} de um banco PostgreSQL e o que significa cada coluna.
 Contexto do sistema: ${oneLine(ctx.project || "") || "não informado"}${descAtual}
 Relacionamentos: ${rel.length ? rel.join("; ") : "nenhum declarado"}
 Colunas (nome, tipo e valores de uma amostra de ${amostra.rows} linha(s); só colunas classificadas como seguras têm valores):
@@ -645,14 +647,18 @@ async function importContext(file){
 }
 
 /* ---------- montagem do prompt (esquema + descrições -> SQLCoder) ---------- */
-// Nomes fora do padrão do Firebird (minúsculas, espaços, acentos) recebem aspas.
-const ident = n => /^[A-Z_][A-Z0-9_$]*$/.test(n) ? n : `"${n}"`;
+// No PostgreSQL, nomes sem aspas são convertidos para minúsculas: nomes em
+// minúsculas (padrão do protótipo) vão sem aspas; os demais (maiúsculas,
+// espaços, acentos) recebem aspas duplas, com aspas internas duplicadas.
+const ident = n => /^[a-z_][a-z0-9_$]*$/.test(n) ? n : `"${n.replace(/"/g, '""')}"`;
 const qname = n => n.split(".").map(ident).join(".");
 
 // Instruções enviadas ao SQLCoder, uma por linha, na seção "### Instructions"
-// (formato oficial do modelo). Incluem as regras de dialeto do Firebird 2.5 que
-// o modelo costuma esquecer. Observações de uso real que motivaram regras:
-// - TRUE/FALSE: sem a regra, o modelo usa booleanos e o Firebird recusa;
+// (formato oficial do modelo). O SQLCoder foi otimizado para o dialeto do
+// PostgreSQL, então saíram as regras de dialeto que a versão Firebird 2.5 exigia
+// (FIRST, CONTAINING, sem booleano, sem funções de janela, DATEDIFF); sobrou só
+// o lembrete do ILIKE. Texto proposto no AGENTS.md (etapa 8); a redação final é
+// do autor, porque aparece no artigo. Observações de uso real que motivaram regras:
 // - colunas repetidas: o modelo entrou em loop repetindo "itens.nome";
 // - consulta "inchada": para "clientes ativos" o modelo acertou CLIENTE = 'S' e
 //   depois inventou filtros e subconsultas sobre colunas sem relação com a pergunta;
@@ -662,14 +668,11 @@ const qname = n => n.split(".").map(ident).join(".");
 // coluna, responda I do not know") fez o 7B desistir de praticamente toda
 // pergunta: ele fechava a resposta sem escrever SQL (4 tokens, resposta vazia).
 const INSTRUCTIONS = [
-  "The query must run on Firebird 2.5. Return a single SELECT query.",
+  "The query must run on PostgreSQL. Return a single SELECT query.",
   "Use only the tables and columns in the schema below and never invent names. The comments describe what tables and columns mean.",
   "Select only the columns needed to answer the question. Never repeat a column.",
   "Keep the query as simple as possible: add only the filters the question asks for. Do not add extra conditions, subqueries or ORDER BY that the question does not request.",
-  "There is no LIMIT: use SELECT FIRST n. There is no ILIKE: use UPPER(col) LIKE UPPER('%x%') or CONTAINING.",
-  "There are no window functions (OVER, PARTITION BY).",
-  "There is NO boolean type: never write TRUE or FALSE. Compare flag columns with their real values (for example 1, 0, 'S', 'N').",
-  "For dates use DATEDIFF(DAY FROM a TO b), DATEADD(DAY, n, d) and EXTRACT(YEAR FROM d). Concatenate strings with ||.",
+  "For case-insensitive text matching use ILIKE.",
   "If you cannot answer the question with the available database schema, return 'I do not know'."
 ];
 const MAX_EXAMPLES = 3; // exemplos enviados por pergunta (cada um ocupa espaço no prompt)
@@ -1030,9 +1033,10 @@ async function checkSQL(aviso){
     checked = r; updateExec();
     // Avaliação: registra a sintaxe só na 1ª conferência do SQL como o modelo gerou.
     const ev = evalGet(evalId);
-    if (ev && ev.sint === null && !ev.editado && sql === ev.sql) evalPatch(evalId, { sint: r.note ? "nc" : "ok" });
-    el.className = r.note ? "" : "ok";
-    el.textContent = (r.note ? "! " + r.note : "✓ O banco aceitou esta consulta (nada foi executado).") + (aviso ? "\n! " + aviso : "");
+    // O EXPLAIN confere também consultas com WITH: não há mais situação "não conferida".
+    if (ev && ev.sint === null && !ev.editado && sql === ev.sql) evalPatch(evalId, { sint: "ok" });
+    el.className = "ok";
+    el.textContent = "✓ O banco aceitou esta consulta (nada foi executado)." + (aviso ? "\n! " + aviso : "");
   }catch(err){
     checked = null; updateExec();
     const ev = evalGet(evalId);
@@ -1073,13 +1077,13 @@ async function runQuery(){
     const r = await post("/api/execute", { sql });
     renderResults(r);
     const ev = evalGet(evalId);
-    if (ev) evalPatch(evalId, { exec: "ok", execMsg: "", linhas: r.rowCount, sqlFinal: sql, ...(ev.sint === "nc" ? { sint: "ok" } : {}) });
+    if (ev) evalPatch(evalId, { exec: "ok", execMsg: "", linhas: r.rowCount, sqlFinal: sql });
     renderReview(); // revisão semântica logo após a execução
   }catch(err){
     $("res-note").className = "bad";
     $("res-note").textContent = "✕ Falha na execução: " + explain(err);
     const ev = evalGet(evalId);
-    if (ev && !envError(err)) evalPatch(evalId, { exec: "erro", execMsg: explain(err), sqlFinal: sql, ...(ev.sint === "nc" ? { sint: "erro", sintMsg: explain(err) } : {}) });
+    if (ev && !envError(err)) evalPatch(evalId, { exec: "erro", execMsg: explain(err), sqlFinal: sql });
     renderReview();
   }
 }
@@ -1148,13 +1152,13 @@ function saveAsExample(){
 // que a produziu, para comparar o SQLCoder 7B e o 15B na avaliação do TCC.
 // Sem dados do banco: guarda pergunta, SQL, situação e número de linhas.
 //   gen  : "ok" | "cortado" (limite de tokens) | "vazio" (sem SQL) | "nao_sei" ("I do not know")
-//   sint : null (ainda não conferido) | "ok" (banco aceitou) | "erro" (banco recusou)
-//          | "nc" (WITH: o Firebird 2.5 não confere antes; vira ok/erro na execução)
+//   sint : null (ainda não conferido) | "ok" (banco aceitou o EXPLAIN) | "erro" (banco recusou)
+//          (registros antigos da versão Firebird podem ter "nc": WITH não conferido)
 //   exec : null | "ok" | "erro"
 //   sem  : null (aguardando revisão) | "ok" | "erro" | "dial"  -> marcação humana
-//          "dial" = semanticamente correta, mas recusada/falhou por sintaxe que o
-//          Firebird 2.5 não aceita (LIMIT, ILIKE, TRUE/FALSE...). Só vale para SQL
-//          recusado pelo banco ou que falhou na execução.
+//          "dial" = semanticamente correta, mas recusada/falhou por sintaxe de
+//          outro banco que o PostgreSQL não aceita (SELECT FIRST/TOP, CONTAINING,
+//          DATEDIFF, crases...). Só vale para SQL recusado ou que falhou na execução.
 //   ms   : tempo total da geração (ms); loadMs: parte gasta carregando o modelo
 // A sintaxe registrada é a do SQL como o modelo gerou: só a conferência
 // automática logo após a geração conta, e nunca depois de o SQL ser editado.
@@ -1193,23 +1197,22 @@ function showGenTime(r){
     : "";
 }
 
-// Sintaxe de outros bancos que o Firebird 2.5 não aceita. Serve só para
+// Sintaxe de outros bancos que o PostgreSQL não aceita. Serve só para
 // SUGERIR que um SQL recusado pode estar semanticamente certo: a decisão é
 // sempre humana (botão "dialeto" na tabela de avaliação). Comentários e
 // textos entre aspas são ignorados antes de procurar.
+// LIMIT, ILIKE, ::, INTERVAL, DATE_TRUNC, NOW(), TO_CHAR, STRING_AGG, CONCAT e
+// TRUE/FALSE são VÁLIDOS no PostgreSQL e por isso não estão aqui (estavam na
+// lista da versão Firebird 2.5).
 const DIALECT = [
-  ["LIMIT", /\bLIMIT\s+\d/i],
-  ["OFFSET/FETCH", /\bOFFSET\s+\d+|\bFETCH\s+(?:FIRST|NEXT)\b/i],
-  ["TOP", /\bSELECT\s+(?:DISTINCT\s+)?TOP\s+\d/i],
-  ["ILIKE", /\bILIKE\b/i],
-  ["TRUE/FALSE", /\b(?:TRUE|FALSE)\b/i],
-  ["funções de janela (OVER)", /\bOVER\s*\(/i],
-  ["conversão ::", /::/],
-  ["INTERVAL", /\bINTERVAL\b/i],
-  ["funções de data de outros bancos", /\b(?:DATE_TRUNC|DATE_FORMAT|STRFTIME|TO_CHAR|TO_DATE|NOW|GETDATE|DATE_PART)\s*\(/i],
+  ["SELECT FIRST/SKIP", /\bSELECT\s+(?:DISTINCT\s+)?FIRST\s+\(?\d|\bSKIP\s+\d/i],
+  ["TOP", /\bSELECT\s+(?:DISTINCT\s+)?TOP\s+\(?\d/i],
+  ["CONTAINING", /\bCONTAINING\b/i],
+  ["DATEDIFF/DATEADD", /\b(?:DATEDIFF|DATEADD)\s*\(/i],
   ["IFNULL/ISNULL/NVL", /\b(?:IFNULL|ISNULL|NVL)\s*\(/i],
-  ["CONCAT()", /\bCONCAT\s*\(/i],
-  ["GROUP_CONCAT/STRING_AGG", /\b(?:GROUP_CONCAT|STRING_AGG)\s*\(/i],
+  ["GROUP_CONCAT", /\bGROUP_CONCAT\s*\(/i],
+  ["DATE_FORMAT/STRFTIME", /\b(?:DATE_FORMAT|STRFTIME)\s*\(/i],
+  ["GETDATE", /\bGETDATE\s*\(/i],
   ["aspas invertidas (`)", /`/]
 ];
 // SQL que o banco recusou ou que falhou ao executar (gerado pelo modelo).
@@ -1218,8 +1221,9 @@ function dialectHints(r){
   if (!rejected(r)) return [];
   const limpo = (r.sql || "").replace(/--[^\n]*/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/'(?:[^']|'')*'/g, "''");
   const achados = DIALECT.filter(([, re]) => re.test(limpo)).map(([n]) => n);
-  // O próprio servidor traduz alguns erros para "O Firebird 2.5 não usa/tem ...".
-  if (!achados.length && /Firebird 2\.5 não (?:usa|tem)|não tem tipo booleano/i.test((r.sintMsg || "") + " " + (r.execMsg || ""))) achados.push("apontado pelo banco");
+  // O servidor (pgFriendly) põe "Sintaxe de outro banco: ..." nas mensagens de
+  // erro quando reconhece construções de outros dialetos.
+  if (!achados.length && /Sintaxe de outro banco:/i.test((r.sintMsg || "") + " " + (r.execMsg || ""))) achados.push("apontado pelo servidor");
   return achados;
 }
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -1231,7 +1235,7 @@ const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incomplet
 // a ordem foi conferida no validador de paleta (separação para daltonismo).
 const CATS = [
   { k: "ok",    label: "Semântica correta",        color: "#0ca30c" },
-  { k: "dial",  label: "Semântica correta · erro de dialeto Firebird", color: "#0ea5e9", dark: true },
+  { k: "dial",  label: "Semântica correta · erro de dialeto", color: "#0ea5e9", dark: true },
   { k: "pend",  label: "Sintaxe ok · aguardando revisão", color: "#64748b" },
   { k: "sem",   label: "Semântica incorreta",      color: "#fab219", dark: true },
   { k: "sint",  label: "Erro de sintaxe (banco recusou)", color: "#d03b3b" },
@@ -1283,7 +1287,7 @@ function renderEval(){
       ["Sintaxe correta", s.sintOk, pct(s.sintOk, s.total) + " do total"],
       ["Semântica correta", s.semOk, `${pct(s.semOk, s.total)} do total · ${rev ? pct(s.semOk, rev) + " das revisadas" : "nenhuma revisada"}`],
       ["Retornaram erro", s.erros, pct(s.erros, s.total) + " do total"],
-      ["Correta, erro de dialeto Firebird", s.dial, `${pct(s.dial, s.total)} do total · somando às corretas: ${s.semOk + s.dial} (${pct(s.semOk + s.dial, s.total)})`],
+      ["Correta, erro de dialeto", s.dial, `${pct(s.dial, s.total)} do total · somando às corretas: ${s.semOk + s.dial} (${pct(s.semOk + s.dial, s.total)})`],
       ["Tempo médio de geração", s.tAvg != null ? secs(s.tAvg) : "–",
         s.tN ? `${s.tN} geração(ões)${s.tAvgNoLoad != null ? " · sem carregar o modelo: " + secs(s.tAvgNoLoad) : ""}` : "sem tempos registrados"]
     ].map(([l, v, sub]) => `<div class="tile"><small>${l}</small><b>${v}</b><i>${sub || "&nbsp;"}</i></div>`).join("");
@@ -1313,12 +1317,12 @@ function renderEval(){
     rows.map(r => {
       const dh = dialectHints(r);
       const sint = r.gen !== "ok" ? mark(false, "sem SQL") : r.sint === "ok" ? mark(true, "correta") : r.sint === "erro" ? mark(false, "recusada")
-        : r.sint === "nc" ? mark(null, "não conferida (WITH)") : mark(null, "não conferida");
+        : r.sint === "nc" ? mark(null, "não conferida (WITH, versão Firebird)") : mark(null, "não conferida");
       const sem = canReview(r)
         ? `<div class="sem-btns" role="group" aria-label="Avaliação semântica"><button class="btn rev" type="button" data-eid="${r.id}" data-sem="ok" aria-pressed="${r.sem === "ok"}" title="Correta">✓</button><button class="btn rev" type="button" data-eid="${r.id}" data-sem="erro" aria-pressed="${r.sem === "erro"}" title="Incorreta">✕</button></div>` +
           (r.sem ? "" : `<span class="mini">pendente</span>`)
         : rejected(r)
-        ? `<div class="sem-btns" role="group" aria-label="Avaliação semântica do SQL recusado"><button class="btn rev dial" type="button" data-eid="${r.id}" data-sem="dial" aria-pressed="${r.sem === "dial"}" title="A lógica está correta; o erro é só de sintaxe que o Firebird 2.5 não aceita">✓ dialeto</button><button class="btn rev" type="button" data-eid="${r.id}" data-sem="erro" aria-pressed="${r.sem === "erro"}" title="Incorreta">✕</button></div>` +
+        ? `<div class="sem-btns" role="group" aria-label="Avaliação semântica do SQL recusado"><button class="btn rev dial" type="button" data-eid="${r.id}" data-sem="dial" aria-pressed="${r.sem === "dial"}" title="A lógica está correta; o erro é só de sintaxe de outro banco, que o PostgreSQL não aceita">✓ dialeto</button><button class="btn rev" type="button" data-eid="${r.id}" data-sem="erro" aria-pressed="${r.sem === "erro"}" title="Incorreta">✕</button></div>` +
           (r.sem ? "" : `<span class="mini">${dh.length ? "provável dialeto: " + esc(dh.join(", ")) : "não revisada"}</span>`)
         : `<span class="mini">não avaliável</span>`;
       const det = [
@@ -1328,7 +1332,7 @@ function renderEval(){
         r.editado ? "SQL editado manualmente antes de executar." : "",
         r.semNota ? "Observação: " + r.semNota : "",
         r.ms != null ? `Tempo de geração: ${secs(r.ms)}${r.loadMs != null ? ` (carregamento do modelo: ${secs(Math.min(r.loadMs, r.ms))})` : ""}` : "",
-        dh.length ? "Sintaxe que o Firebird 2.5 não aceita: " + dh.join(", ") : "",
+        dh.length ? "Sintaxe de outro banco que o PostgreSQL não aceita: " + dh.join(", ") : "",
         r.tabelas ? "Tabelas enviadas: " + r.tabelas : ""
       ].filter(Boolean);
       const cls = r.sem === "dial" ? "hl-dial" : (rejected(r) && !r.sem && dh.length) ? "hl-dial-sug" : "";
@@ -1356,7 +1360,7 @@ function setSem(id, v){
   const sem = r.sem === v ? null : v;
   evalPatch(id, { sem, semEm: sem ? new Date().toISOString() : null });
   if (id === evalId) renderReview();
-  if (sem) toast(sem === "dial" ? "Marcada como semanticamente correta, com erro de dialeto do Firebird." : `Resposta marcada como semanticamente ${sem === "ok" ? "correta" : "incorreta"}.`, "success");
+  if (sem) toast(sem === "dial" ? "Marcada como semanticamente correta, com erro de dialeto (sintaxe de outro banco)." : `Resposta marcada como semanticamente ${sem === "ok" ? "correta" : "incorreta"}.`, "success");
 }
 
 // Exporta os registros em CSV (";" e BOM para abrir direto no Excel em português).
@@ -1430,7 +1434,7 @@ function addModelOption(m){
 
 // Repõe a última conexão (sem senha) para agilizar o uso diário.
 const saved = store.get("t2s.conn", null);
-if (saved) ["host", "port", "database", "user"].forEach(k => { if (saved[k]) $(k).value = saved[k]; });
+if (saved) ["host", "port", "database", "schema", "user"].forEach(k => { if (saved[k]) $(k).value = saved[k]; });
 // Repõe o modelo escolhido antes, se ele ainda estiver na lista (um nome antigo,
 // como "sqlcoder:latest", é ignorado e vale o padrão).
 const savedModel = store.get("t2s.model", "");

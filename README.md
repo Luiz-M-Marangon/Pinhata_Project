@@ -208,8 +208,9 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Conferência com `EXPLAIN` (inclui `WITH`) | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
 | Execução com cursor, limite de linhas e `statement_timeout` | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
 | Erros do PostgreSQL traduzidos em dicas | Implementada (30/11); testada com erros simulados, falta conferir no banco do protótipo |
-| Prompts sem regras do Firebird | Pendente |
-| Lista de "erro de dialeto" da avaliação adaptada | Pendente |
+| Prompts sem regras do Firebird | Concluído (30/11); texto final das instruções é decisão do autor |
+| Lista de "erro de dialeto" da avaliação adaptada | Concluído (30/11) |
+| Interface: campo Schema, porta 5432, contexto por banco e schema | Concluído (30/11); demais textos da tela na etapa 11 |
 | Cenários A/B com as mesmas tabelas | Pendente |
 | Testes de ponta a ponta e bateria de avaliação | Pendente |
 

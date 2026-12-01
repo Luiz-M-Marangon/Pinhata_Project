@@ -34,12 +34,13 @@
   <!-- Tela 1: conexão com o banco e contexto descritivo do esquema -->
   <section id="view-conn" class="view">
    <div class="card">
-    <div class="card-head">Conexão com o Firebird</div>
+    <div class="card-head">Conexão com o PostgreSQL</div>
     <div class="card-body">
      <div class="grid">
       <div><label for="host">Servidor</label><input type="text" id="host" value="localhost" spellcheck="false"></div>
-      <div><label for="port">Porta</label><input type="text" id="port" value="3050" inputmode="numeric"></div>
-      <div><label for="database">Caminho do banco (.fdb)</label><input type="text" id="database" placeholder="C:\dados\banco.fdb" spellcheck="false"></div>
+      <div><label for="port">Porta</label><input type="text" id="port" value="5432" inputmode="numeric"></div>
+      <div><label for="database">Banco</label><input type="text" id="database" placeholder="erp_tcc" spellcheck="false"></div>
+      <div><label for="schema">Schema</label><input type="text" id="schema" placeholder="erp" spellcheck="false"></div>
       <div><label for="user">Usuário</label><input type="text" id="user" spellcheck="false" autocomplete="off"></div>
       <div><label for="password">Senha</label><input type="password" id="password" autocomplete="off"></div>
       <div><label for="model">Modelo no Ollama</label>
@@ -179,7 +180,7 @@
    <div class="card">
     <div class="card-head"><span>Acurácia por modelo</span><span class="meta" id="ev-total"></span></div>
     <div class="card-body">
-     <p class="hint"><strong>Sintaxe correta</strong>: o Firebird aceitou o SQL gerado, conferido automaticamente logo após a geração e antes de qualquer edição. <strong>Semântica correta</strong>: você marcou que a resposta do modelo atende à pergunta (marcação feita depois da execução, ou abaixo). <strong>Erros</strong>: geração sem SQL utilizável (cortada, vazia ou "I do not know"), SQL recusado pelo banco ou falha na execução. <strong>Correta, erro de dialeto Firebird</strong>: SQL recusado cuja lógica responde à pergunta, mas que usa sintaxe de outros bancos (LIMIT, ILIKE, TRUE/FALSE...); a ferramenta sugere os prováveis, mas só conta os que você marcar com "✓ dialeto". Esses continuam contando em "Retornaram erro". <strong>Tempo médio</strong>: do pedido ao fim da resposta, em todas as gerações registradas, inclusive as com erro; a primeira geração após trocar de modelo inclui o carregamento dele na memória. Gerações interrompidas e falhas de ambiente (servidor, Ollama ou banco fora do ar) não são registradas.</p>
+     <p class="hint"><strong>Sintaxe correta</strong>: o PostgreSQL aceitou o SQL gerado (EXPLAIN, sem executar), conferido automaticamente logo após a geração e antes de qualquer edição. <strong>Semântica correta</strong>: você marcou que a resposta do modelo atende à pergunta (marcação feita depois da execução, ou abaixo). <strong>Erros</strong>: geração sem SQL utilizável (cortada, vazia ou "I do not know"), SQL recusado pelo banco ou falha na execução. <strong>Correta, erro de dialeto</strong>: SQL recusado cuja lógica responde à pergunta, mas que usa sintaxe de outros bancos (SELECT FIRST/TOP, CONTAINING, DATEDIFF, crases...); a ferramenta sugere os prováveis, mas só conta os que você marcar com "✓ dialeto". Esses continuam contando em "Retornaram erro". <strong>Tempo médio</strong>: do pedido ao fim da resposta, em todas as gerações registradas, inclusive as com erro; a primeira geração após trocar de modelo inclui o carregamento dele na memória. Gerações interrompidas e falhas de ambiente (servidor, Ollama ou banco fora do ar) não são registradas.</p>
      <ul class="legend" id="ev-legend"></ul>
      <div id="ev-models"></div>
     </div>
@@ -196,7 +197,7 @@
      <div class="ev-filters">
       <div><label for="ev-model">Modelo</label><select id="ev-model"></select></div>
       <div><label for="ev-cat">Situação</label><select id="ev-cat"></select></div>
-      <label class="ev-check"><input type="checkbox" id="ev-dial"> Só erros de dialeto Firebird (marcados ou prováveis)</label>
+      <label class="ev-check"><input type="checkbox" id="ev-dial"> Só erros de dialeto (marcados ou prováveis)</label>
      </div>
      <div class="table-wrap ev-wrap"><table id="ev-table"></table></div>
      <p id="ev-empty" class="hint" hidden>Nenhuma pergunta registrada ainda. Gere SQL na tela Perguntar: cada geração entra aqui com o modelo usado.</p>
