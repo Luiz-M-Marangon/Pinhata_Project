@@ -203,7 +203,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Banco do protótipo de ERP (`erp/01..03`) | Em construção pelo autor (30/11) |
 | Driver `pg` no lugar de `node-firebird` | Dependência trocada (30/11); o `server.js` passa a usá-la na etapa 2 |
 | Conexão (`pgRun`: `BEGIN READ ONLY`, `statement_timeout`, `search_path`) | Implementada (30/11); erros de conexão testados, conexão bem-sucedida a conferir com o banco do protótipo |
-| Leitura do esquema pelo catálogo do PostgreSQL | Código implementado junto com a conexão (30/11); falta conferir com `\d` (etapa 3) |
+| Leitura do esquema pelo catálogo do PostgreSQL | Implementada (30/11); montagem de PK/FK testada com dados simulados; falta conferir com `\d` no banco do protótipo |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Pendente |
 | Execução com cursor, limite de linhas e `statement_timeout` | Pendente |
 | Erros do PostgreSQL traduzidos em dicas | Pendente |

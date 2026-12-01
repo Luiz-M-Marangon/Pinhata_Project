@@ -150,6 +150,7 @@ WHERE ns.nspname = $1 AND con.contype IN ('p', 'f');
 - `k = 'p'` → `pk: true`; `k = 'f'` → `fk: "rt(rc)"`. Confira no banco real que PK simples e FK aparecem corretamente.
 - A ferramenta **não** lê `COMMENT ON` do banco: as descrições vêm só do dicionário.
 - **Aceite:** o esquema exibido na tela bate com `\d erp.<tabela>` no `psql` para ao menos três tabelas, incluindo FKs.
+- **Situação (30/11/2026): implementada, aceite pendente.** `FB_TYPES`, `fbType` e `readFbSchema` removidos; `readPgSchema` usa as duas consultas acima com o schema como `$1` e falha com mensagem clara se o schema não tiver tabelas legíveis (a conexão anterior é mantida). A montagem (`pk: true`, `fk: "tabela(coluna)"`, formato de saída) foi testada com linhas simuladas. Como os tipos agora vêm do `format_type` (`bytea`, e não `BLOB`), o filtro de privacidade do `sampleTable` passou a reconhecer `bytea`; o `forcedSens` do `app.js` (l. 158) ainda procura `BLOB` e deve ser ajustado na etapa 8. **Falta:** comparar com `\d` no `erp_tcc` (a pasta `erp/` ainda não existe e a conexão exige a senha do autor).
 
 ### Etapa 4: `server.js`, verificação (camada 1)
 Ajuste `stripForCheck` e `assertReadable` (l. 104–132).

@@ -415,7 +415,7 @@ async function executeFb(sql) {
 //     consultadas: o valor nunca sai do Firebird.
 //   - Mesmo marcada como segura, a coluna é bloqueada se o nome indicar dado
 //     pessoal (lista SENSIVEL abaixo), com DESC_MASK_SENSITIVE=true (padrão).
-//   - BLOBs nunca são lidos.
+//   - Colunas binárias (bytea no PostgreSQL) nunca são lidas.
 // Segurança do SQL: o nome da tabela e das colunas só é aceito se existir no
 // esquema lido na conexão; os identificadores vão entre aspas duplas, com
 // aspas internas duplicadas — o SQL nunca é montado com texto livre do usuário.
@@ -426,7 +426,8 @@ async function sampleTable(name, safe) {
   const t = pgSchema.tables.find(x => x.name === name);
   if (!t) throw new Error("Tabela não encontrada no esquema lido do banco.");
   const seguras = new Set(Array.isArray(safe) ? safe.map(String) : []); // sem lista = nenhum valor é lido
-  const omitida = c => c.type.startsWith("BLOB") ? "binário"
+  // O tipo vem do format_type (etapa 3): binário é "bytea" (ou "bytea[]").
+  const omitida = c => /^bytea\b/i.test(c.type) ? "binário"
     : (MASK_SENSITIVE && SENSIVEL.test(c.name)) ? "dado sensível"
     : !seguras.has(c.name) ? "não classificada como segura" : null;
   const ler = t.columns.filter(c => !omitida(c));
