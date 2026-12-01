@@ -166,6 +166,7 @@ Substitua `validateFb` (l. 299–310).
 - `EXPLAIN <consulta>` dentro de `pgRun`. Sem `ANALYZE`: o PostgreSQL planeja (confere sintaxe, tabelas, colunas e tipos) e não executa.
 - Vale também para `WITH`. Remova o aviso "Consultas com WITH não são conferidas" e o retorno `note`.
 - **Aceite:** SQL válido → `{ ok: true }`; coluna inexistente → erro traduzido; `WITH` válido → `{ ok: true }`.
+- **Situação (30/11/2026): implementada, aceite parcial.** `validatePg` envia `EXPLAIN\n<consulta>` dentro de `pgRun`; o aviso de `WITH` e o campo `note` saíram (a interface ainda trata `note`/`nc` até a etapa 8, sem efeito). Testes em `versão1/testes/conferencia.test.js` com driver `pg` simulado: sequência `BEGIN READ ONLY` → `SET LOCAL statement_timeout` → `SET LOCAL search_path` → `EXPLAIN` → `ROLLBACK` → fechamento, também em erro; `WITH` conferido; camada 1 recusa antes de abrir conexão. **Falta:** rodar contra o PostgreSQL real. Por ora o erro de coluna inexistente chega com o texto do PostgreSQL (em português); a tradução por SQLSTATE com `err.hint` é a etapa 7. `fbFriendly` continua no arquivo, usado só pela execução, até as etapas 6 e 7.
 
 ### Etapa 6: `server.js`, execução
 Substitua `executeFb` (l. 335–357).

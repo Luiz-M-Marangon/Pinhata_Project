@@ -371,20 +371,23 @@ async function connectPostgres(cfg) {
  * ========================================================================== */
 
 /* ---------- validação sem execução ---------- */
-// O Firebird 2.5 não tem EXPLAIN. O truque: a consulta é colocada dentro de um
-// subselect com WHERE 1 = 0. O servidor precisa compilar a consulta inteira
-// (confere sintaxe, tabelas e colunas), mas nenhuma linha é lida e nada muda.
-// Consultas com WITH não cabem dentro de um subselect nessa versão; elas ficam
-// sem essa conferência e a resposta avisa para revisar com atenção.
-async function validateFb(sql) {
+// EXPLAIN sem ANALYZE: o PostgreSQL analisa e planeja a consulta (confere
+// sintaxe, tabelas, colunas, funções e tipos), mas NÃO a executa: nenhuma linha
+// é lida e nada muda. Vale igualmente para consultas com WITH.
+// Roda dentro de pgRun (transação READ ONLY, statement_timeout, search_path).
+// A quebra de linha depois de EXPLAIN mantém a consulta intacta mesmo se ela
+// começar com comentário; nada é acrescentado depois dela (um comentário de
+// linha no final não "engole" texto do servidor).
+async function validatePg(sql) {
   const q = assertReadable(sql); // camada 1
-  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
-  if (/^with\b/i.test(stripForCheck(q)))
-    return { ok: true, note: "Consultas com WITH não são conferidas no Firebird 2.5. Revise com atenção antes de executar." };
+  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte ao PostgreSQL primeiro.");
   try {
-    await pgRun(tr => pgQuery(tr, `SELECT * FROM (\n${q}\n) t WHERE 1 = 0`));
+    await pgRun(client => pgQuery(client, `EXPLAIN\n${q}`));
   } catch (err) {
-    throw new Error(fbFriendly(err, q)); // erro traduzido: a pessoa pode corrigir o SQL e conferir de novo
+    // A tradução por SQLSTATE dos erros de consulta (coluna/tabela inexistente,
+    // sintaxe, função de outro banco...) é a etapa 7; até lá, pgErrMsg cobre os
+    // erros de conexão e devolve a mensagem do PostgreSQL para os demais.
+    throw new Error(pgErrMsg(err)); // a pessoa pode corrigir o SQL e conferir de novo
   }
   return { ok: true };
 }
@@ -558,7 +561,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && req.url === "/api/sample")
     { const b = JSON.parse((await readBody(req)) || "{}"); return send(res, 200, await sampleTable(b.table, b.safe)); }
     if (req.method === "POST" && req.url === "/api/validate")
-      return send(res, 200, await validateFb(JSON.parse((await readBody(req)) || "{}").sql));
+      return send(res, 200, await validatePg(JSON.parse((await readBody(req)) || "{}").sql));
     if (req.method === "POST" && req.url === "/api/execute")
       return send(res, 200, await executeFb(JSON.parse((await readBody(req)) || "{}").sql));
     send(res, 404, { error: "Não encontrado." });
@@ -578,4 +581,4 @@ if (require.main === module) {
     if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
   });
 }
-module.exports = { stripForCheck, assertReadable };
+module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg };
