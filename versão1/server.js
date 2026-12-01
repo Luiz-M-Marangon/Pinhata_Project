@@ -42,6 +42,10 @@ const MAX_ROWS = Math.max(1, Number(process.env.MAX_ROWS) || 200);      // linha
 // Tempo máximo de cada consulta no PostgreSQL (ms). Aplicado com SET LOCAL em
 // toda transação; inteiro validado aqui porque entra no texto do SET.
 const PG_STATEMENT_TIMEOUT_MS = Math.max(1000, Math.trunc(Number(process.env.PG_STATEMENT_TIMEOUT_MS) || 15000));
+// Porta padrão do PostgreSQL usada quando a tela não informa outra (e sugerida
+// no formulário pela /api/config). Nesta instalação o serviço está em 5433
+// (o padrão do PostgreSQL é 5432); mude PG_PORT no .env se for outra.
+const PG_PORT = Math.trunc(Number(process.env.PG_PORT)) || 5433;
 // Janela de contexto do modelo (tokens). O que passar disso é DESCARTADO pelo
 // Ollama sem aviso; o prompt chega pela metade e o modelo inventa nomes ou entra
 // em loop. Valores maiores usam mais memória e deixam a geração mais lenta.
@@ -374,7 +378,7 @@ async function readPgSchema(client) {
 async function connectPostgres(cfg) {
   const prev = pgOpts;
   pgOpts = {
-    host: String(cfg.host || "").trim(), port: Number(cfg.port) || 5432, database: String(cfg.database || "").trim(),
+    host: String(cfg.host || "").trim(), port: Number(cfg.port) || PG_PORT, database: String(cfg.database || "").trim(),
     schema: String(cfg.schema || "").trim() || "public", // a interface passa a enviar o schema na etapa 8
     user: String(cfg.user || "").trim(), password: String(cfg.password ?? "")
   };
@@ -590,7 +594,7 @@ const server = http.createServer(async (req, res) => {
     }
     // Configuração pública para a interface (nada de segredos aqui).
     if (req.method === "GET" && req.url === "/api/config")
-      return send(res, 200, { maxRows: MAX_ROWS, model: OLLAMA_MODEL, numCtx: OLLAMA_NUM_CTX, descModel: DESC_MODEL, sampleRows: SAMPLE_ROWS, maskSensitive: MASK_SENSITIVE, sensitivePattern: SENSIVEL.source });
+      return send(res, 200, { pgPort: PG_PORT, maxRows: MAX_ROWS, model: OLLAMA_MODEL, numCtx: OLLAMA_NUM_CTX, descModel: DESC_MODEL, sampleRows: SAMPLE_ROWS, maskSensitive: MASK_SENSITIVE, sensitivePattern: SENSIVEL.source });
     // Proxy do Ollama: repassa a geração ao serviço local e evita CORS no navegador.
     // Só a rota de geração usada pela interface é liberada; as demais rotas do
     // Ollama (apagar, baixar ou copiar modelos etc.) não ficam expostas.

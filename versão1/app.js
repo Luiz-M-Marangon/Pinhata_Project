@@ -39,6 +39,7 @@ let checked = null; // resultado da última conferência (EXPLAIN): null ou { ok
 let controller = null; // AbortController: permite interromper a geração
 let maxRows = 200;  // limite de linhas por execução (confirmado em /api/config)
 let numCtx = 8192;  // janela de contexto do modelo em tokens (confirmada em /api/config)
+let pgPort = 5433;  // porta padrão do PostgreSQL (PG_PORT no .env, confirmada em /api/config)
 const NUM_PREDICT = 600; // máximo de tokens que o modelo pode escrever na resposta
 
 /* ---------- avisos e navegação ---------- */
@@ -85,7 +86,7 @@ function explain(err){
 /* ---------- conexão com o PostgreSQL ---------- */
 async function connect(){
   const cfg = {
-    host: $("host").value.trim(), port: $("port").value.trim() || "5432", database: $("database").value.trim(),
+    host: $("host").value.trim(), port: $("port").value.trim() || String(pgPort), database: $("database").value.trim(),
     schema: $("schema").value.trim() || "public",
     user: $("user").value.trim(), password: $("password").value
   };
@@ -1482,6 +1483,8 @@ async function copySQL(){
 // Se o servidor não responder, a interface segue com os valores locais.
 fetch("/api/config").then(r => r.json()).then(c => {
   if (c.maxRows) maxRows = c.maxRows;
+  // Porta do PostgreSQL: só preenche o campo se não houver conexão salva com porta.
+  if (c.pgPort){ pgPort = c.pgPort; if (!saved?.port) $("port").value = c.pgPort; }
   if (c.numCtx) numCtx = c.numCtx;
   if (c.descModel){ descModel = c.descModel; fillInterpModels(); }
   if (c.sampleRows) sampleRows = c.sampleRows;
@@ -1501,6 +1504,8 @@ function addModelOption(m){
 
 // Repõe a última conexão (sem senha) para agilizar o uso diário.
 const saved = store.get("t2s.conn", null);
+// Porta 3050 é de uma conexão salva da versão Firebird: não é reposta.
+if (saved?.port === "3050") delete saved.port;
 if (saved) ["host", "port", "database", "schema", "user"].forEach(k => { if (saved[k]) $(k).value = saved[k]; });
 // Repõe o modelo escolhido antes, se ele ainda estiver na lista (um nome antigo,
 // como "sqlcoder:latest", é ignorado e vale o padrão).

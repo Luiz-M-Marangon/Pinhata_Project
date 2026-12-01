@@ -31,7 +31,7 @@ require.cache[require.resolve("pg")] = { id: "pg", filename: require.resolve("pg
 const { connectPostgres, validatePg } = require("../server.js");
 
 test("validatePg: EXPLAIN dentro de transação READ ONLY, sem executar", async () => {
-  await connectPostgres({ host: "localhost", port: "5432", database: "erp_tcc", schema: "erp", user: "t2s_leitura", password: "teste" });
+  await connectPostgres({ host: "localhost", port: "5433", database: "erp_tcc", schema: "erp", user: "t2s_leitura", password: "teste" });
   log.length = 0; fechadas = 0;
   assert.deepEqual(await validatePg("SELECT nome FROM clientes;"), { ok: true });
   // O valor vem de PG_STATEMENT_TIMEOUT_MS (o .env local pode mudá-lo).

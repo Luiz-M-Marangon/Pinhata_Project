@@ -5,7 +5,7 @@
 // Rodar dentro de versão1 (o banco do protótipo precisa existir):
 //   npm run test:banco
 // Conexão pelas variáveis padrão do PostgreSQL, com estes padrões:
-//   PGHOST=localhost PGPORT=5432 PGDATABASE=erp_tcc PGSCHEMA=erp PGUSER=t2s_leitura
+//   PGHOST=localhost PGPORT=5433 (ou PG_PORT do .env) PGDATABASE=erp_tcc PGSCHEMA=erp PGUSER=t2s_leitura
 // A senha é pedida no terminal (não aparece) se PGPASSWORD não estiver definida.
 // Nunca grave a senha em arquivo.
 //
@@ -16,7 +16,7 @@ const readline = require("readline");
 const s = require("../server.js");
 
 const cfg = {
-  host: process.env.PGHOST || "localhost", port: process.env.PGPORT || "5432",
+  host: process.env.PGHOST || "localhost", port: process.env.PGPORT || process.env.PG_PORT || "5433",
   database: process.env.PGDATABASE || "erp_tcc", schema: process.env.PGSCHEMA || "erp",
   user: process.env.PGUSER || "t2s_leitura"
 };

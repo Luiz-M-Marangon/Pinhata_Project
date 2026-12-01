@@ -70,7 +70,7 @@ projeto/
 ## Pré-requisitos
 
 - **Node.js 20.12 ou superior** (o servidor usa `process.loadEnvFile()`).
-- **PostgreSQL** local (registre a versão instalada para o artigo: `SELECT version();`).
+- **PostgreSQL** local, nesta instalação na porta **5433** (registre a versão instalada para o artigo: `SELECT version();`).
 - **Ollama** em execução com os modelos: `ollama pull sqlcoder:7b` e `ollama pull sqlcoder:15b` (confirme com `ollama list`; registre `ollama --version` e `ollama show <modelo>`).
 - O banco do protótipo criado com os scripts de `erp/` e um **usuário somente leitura**.
 
@@ -113,10 +113,10 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 ```bat
 cd C:\Users\Luiz\Documents\TCC\projeto
-psql -U postgres -c "CREATE DATABASE erp_tcc"
-psql -U postgres -d erp_tcc -f erp\01_esquema.sql
-psql -U postgres -d erp_tcc -f erp\02_dados.sql
-psql -U postgres -d erp_tcc -f erp\03_permissoes.sql
+psql -p 5433 -U postgres -c "CREATE DATABASE erp_tcc"
+psql -p 5433 -U postgres -d erp_tcc -f erp\01_esquema.sql
+psql -p 5433 -U postgres -d erp_tcc -f erp\02_dados.sql
+psql -p 5433 -U postgres -d erp_tcc -f erp\03_permissoes.sql
 npm install
 copy versão1\.env.example versão1\.env   :: opcional
 npm start
@@ -125,7 +125,7 @@ npm start
 O `npm start` e o `npm install` funcionam na raiz (atalho para `versão1`) ou dentro de `versão1`.
 
 1. Abra `http://localhost:3000`.
-2. Em **Conexão e contexto**, informe servidor, porta (padrão 5432), banco, schema, usuário (`t2s_leitura`) e senha → **Conectar**.
+2. Em **Conexão e contexto**, informe servidor, porta (nesta instalação **5433**; padrão em `PG_PORT`), banco, schema, usuário (`t2s_leitura`) e senha → **Conectar**.
 3. Monte o contexto em três etapas:
    - **1. Selecionar e classificar:** marque as tabelas e colunas que o modelo vai interpretar (as mesmas serão usadas nas perguntas) e classifique cada coluna como **Segura** (envia amostra de até `SAMPLE_ROWS` linhas), **Desconhecida** (padrão) ou **Sensível** (só nome, tipo e chaves). Escolha o modelo da interpretação.
    - **2. Interpretação:** um backup JSON do contexto é baixado antes; o modelo interpreta uma tabela por vez (tabelas largas em lotes de 25 colunas). A interpretação é cronometrada e o tempo fica salvo no contexto.
@@ -179,6 +179,7 @@ O servidor lê `versão1/.env` na inicialização (veja `.env.example`):
 | `SAMPLE_ROWS` | `20` | Linhas lidas por tabela na interpretação (máximo 200) |
 | `DESC_MASK_SENSITIVE` | `true` | Bloqueia a leitura de colunas cujo nome indica dado pessoal |
 | `PG_STATEMENT_TIMEOUT_MS` | `15000` | Tempo máximo de cada consulta no PostgreSQL (mínimo 1000) |
+| `PG_PORT` | `5433` | Porta do PostgreSQL sugerida na tela e usada quando o campo fica vazio (o serviço desta instalação está na 5433; o padrão do PostgreSQL é 5432) |
 | `DEBUG_PROMPT` | `false` | Grava a última geração de cada modelo em `versão1/debug/` |
 
 A conexão com o banco (servidor, porta, banco, schema, usuário, senha) é informada na tela e fica **somente na memória do servidor**. Nenhuma credencial é gravada em disco, log ou repositório.
@@ -212,7 +213,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Erros do PostgreSQL traduzidos em dicas | Implementada (30/11); testada com erros simulados, falta conferir no banco do protótipo |
 | Prompts sem regras do Firebird | Concluído (30/11); texto final das instruções é decisão do autor |
 | Lista de "erro de dialeto" da avaliação adaptada | Concluído (30/11) |
-| Interface: campo Schema, porta 5432, contexto por banco e schema, textos da tela | Concluído (30/11) |
+| Interface: campo Schema, porta padrão (5433, `PG_PORT`), contexto por banco e schema, textos da tela | Concluído (30/11) |
 | Documentação (`README`, `.env.example`, `skill1.md`, `viabilidade-fine-tuning.md`) | Concluído (30/11) |
 | Cenários A/B com as mesmas tabelas | Concluído (30/11); exemplos fora dos dois cenários (decisão do autor) |
 | Testes automáticos sem banco (`npm test`) | Concluído (30/11): 24 testes passando |
