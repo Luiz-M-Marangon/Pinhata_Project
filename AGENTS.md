@@ -159,6 +159,7 @@ Ajuste `stripForCheck` e `assertReadable` (l. 104–132).
 - Bloquear funções com efeito colateral ou leitura de arquivos: `set_config`, `pg_terminate_backend`, `pg_cancel_backend`, `pg_reload_conf`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`, `pg_stat_file`, `lo_import`, `lo_export`, `dblink`, `pg_advisory_lock` e afins.
 - Remover `recreate` e `set term`, que são do Firebird.
 - **Aceite:** testes da etapa 10, itens 1 a 3.
+- **Situação (30/11/2026): concluída (itens 1 e 2).** `stripForCheck` faz uma única passada (comentários, `'...'`, `E'...'`, `$tag$...$tag$`, `"..."`) e devolve os identificadores entre aspas para conferir funções escritas como `"set_config"(...)`; `U&"..."` é recusado. Listas `CMD_BLOQUEADOS` e `FUNC_BLOQUEADAS` no `server.js` (inclui também `query_to_xml`/`cursor_to_xml`, que executam SQL recebido como texto; `pg_sleep` fica liberado para o teste do timeout). Testes em `versão1/testes/camada1.test.js`, rodados com `npm test` (sem banco): 4 grupos passaram, cobrindo os itens 1 e 2 da etapa 10 e tentativas de drible. Para os testes, o `server.js` só escuta na rede quando executado diretamente (`require.main === module`) e exporta `stripForCheck` e `assertReadable`. O item 3 (camada 2, `25006`) depende do banco e fica para a etapa 10. Efeito colateral conhecido: colunas sem aspas com nome de comando (ex.: `comment`, `lock`, `set`) são recusadas; com aspas passam.
 
 ### Etapa 5: `server.js`, conferência sem execução
 Substitua `validateFb` (l. 299–310).

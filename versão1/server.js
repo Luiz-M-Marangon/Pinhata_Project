@@ -103,36 +103,72 @@ function ollamaErrMsg(err) {
  * CAMADA 1 — verificação da consulta antes de qualquer contato com o banco
  * ========================================================================== */
 
-// Prepara o SQL para análise: remove comentários e troca cada literal de string
-// por ''. Assim, um ";" ou a palavra "DROP" dentro de um texto entre aspas não
-// confunde a checagem (ex.: WHERE nome = 'DROP TABLE' é inofensivo).
-function stripForCheck(sql) {
-  return String(sql || "")
-    .replace(/--[^\n]*/g, " ")          // comentários de linha
-    .replace(/\/\*[\s\S]*?\*\//g, " ")  // comentários de bloco
-    .replace(/'(?:[^']|'')*'/g, "''");  // strings do Firebird ('' é aspa escapada)
+// Prepara o SQL para análise, numa única passada da esquerda para a direita
+// (como o PostgreSQL lê): remove comentários e neutraliza tudo o que é texto,
+// para que um ";" ou a palavra "DROP" dentro de aspas não confunda a checagem
+// (ex.: WHERE nome = 'DROP TABLE' é inofensivo). Reconhece:
+//   -- comentário de linha        /* comentário de bloco */
+//   'texto' ('' é aspa escapada)  E'texto' (barra invertida escapa: E'\'')
+//   $$texto$$ e $tag$texto$tag$   (dollar-quoting, usado em funções)
+//   "identificador"               (nome entre aspas duplas)
+// Strings viram '' e identificadores entre aspas viram "". Se "idents" for uma
+// lista, recebe o conteúdo de cada identificador entre aspas, para conferir se
+// é o nome de uma função bloqueada (ex.: "set_config"(...)).
+// O lookbehind (?<![\w$]) evita tomar o fim de um nome como prefixo: em
+// nome='a\' o "e" final de "nome" NÃO inicia uma string E'...'.
+// Comentários de bloco aninhados (/* /* */ */) deixam sobrar " */": o texto
+// fica visível e a checagem só pode ficar mais rígida, nunca mais frouxa.
+const SQL_TOKENS = /--[^\n]*|\/\*[\s\S]*?\*\/|(?<![\w$])[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|(?<![\w$])\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$|"((?:[^"]|"")*)"/g;
+function stripForCheck(sql, idents) {
+  return String(sql || "").replace(SQL_TOKENS, (m, _tag, ident) => {
+    if (m.startsWith("--") || m.startsWith("/*")) return " ";
+    if (m.startsWith('"')) { if (idents) idents.push(ident.replace(/""/g, '"')); return '""'; }
+    return "''";
+  });
 }
 
+// Comandos que alteram dados, estrutura, permissões, configuração da sessão ou
+// o controle da transação. Procurados como palavras inteiras FORA de strings e
+// de identificadores entre aspas (uma coluna chamada "comment" entre aspas passa).
+const CMD_BLOQUEADOS = /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|merge|execute|exec|call|copy|declare|do|vacuum|analyze|analyse|reindex|cluster|lock|listen|unlisten|notify|refresh|prepare|deallocate|reset|set|security|comment|checkpoint|discard|load|import|begin|commit|rollback|savepoint)\b/i;
+// Funções com efeito colateral (configuração, sinais a outros processos,
+// travas), leitura de arquivos do servidor, acesso a outros bancos, ou que
+// executam SQL recebido como texto (query_to_xml...), o que driblaria esta
+// verificação. pg_sleep NÃO está aqui: o statement_timeout o interrompe.
+const FUNC_BLOQUEADAS = /^(set_config|pg_terminate_backend|pg_cancel_backend|pg_signal_backend|pg_reload_conf|pg_rotate_logfile|pg_promote|pg_switch_wal|pg_create_restore_point|pg_log_backend_memory_contexts|pg_notify|pg_read_file|pg_read_binary_file|pg_ls_\w+|pg_stat_file|pg_file_\w+|lo_\w+|dblink\w*|pg_(?:try_)?advisory\w*|query_to_xml\w*|cursor_to_xml\w*|pg_import_system_collations)$/i;
+
 // Aceita apenas UMA instrução de leitura: SELECT, ou WITH ... SELECT (CTE).
-// Importante: isto NÃO é um parser SQL completo. É a primeira barreira; a
-// garantia forte de somente leitura vem da transação READ ONLY (camada 2) e do
-// usuário do banco ter privilégio apenas de SELECT (configuração recomendada).
+// Importante: isto NÃO é um parser SQL completo. É a primeira barreira; as
+// garantias fortes vêm da transação READ ONLY (camada 2), do usuário do banco
+// com privilégio apenas de SELECT (camada 3) e do statement_timeout (camada 4).
 function assertReadable(sql) {
   const q = String(sql || "").trim().replace(/;+\s*$/, ""); // ignora o ; final
   // O .trim() depois de stripForCheck importa: um comentário no início da
-  // consulta deixa um "\n" para trás e a consulta começaria com espaço em branco.
-  const clean = stripForCheck(q).trim();
-  if (!clean.trim()) throw new Error("Consulta vazia.");
+  // consulta deixa um espaço para trás e a consulta começaria com espaço em branco.
+  const idents = [];
+  const clean = stripForCheck(q, idents).trim();
+  if (!clean) throw new Error("Consulta vazia.");
   if (!/^(select|with)\b/i.test(clean))
     throw new Error("Somente consultas de leitura (SELECT ou WITH ... SELECT) são permitidas.");
   if (clean.includes(";"))
     throw new Error("Envie uma única instrução por vez (ponto e vírgula extra detectado).");
-  // Comandos que alteram dados, estrutura ou permissões — bloqueados por nome.
-  // Mesmo se algo escapasse daqui, a transação READ ONLY faria o banco recusar.
-  const bad = clean.match(/\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|merge|recreate|execute|exec|call|copy|declare|set\s+term)\b/i);
+  // U&"..." escreve nomes com códigos Unicode (U&"\0073et_config") e esconderia
+  // o nome real de uma função; não é necessário em consultas de relatório.
+  if (/\bu&""/i.test(clean)) throw new Error('Identificadores Unicode (U&"...") não são permitidos.');
+  // FOR UPDATE/SHARE (trava registros) antes da lista de comandos, para a
+  // mensagem citar a cláusula inteira e não só "UPDATE".
+  const trava = clean.match(/\bfor\s+(no\s+key\s+update|key\s+share|update|share)\b/i);
+  if (trava) throw new Error(`SELECT FOR ${trava[1].replace(/\s+/g, " ").toUpperCase()} não é permitido.`);
+  // Mesmo se algo escapasse daqui, a transação READ ONLY faria o banco recusar a escrita.
+  const bad = clean.match(CMD_BLOQUEADOS);
   if (bad) throw new Error(`Comando não permitido detectado: ${bad[1].toUpperCase()}.`);
-  if (/\binto\b/i.test(clean)) throw new Error("SELECT INTO não é permitido.");            // cria tabela a partir de SELECT
-  if (/\bfor\s+update\b/i.test(clean)) throw new Error("SELECT FOR UPDATE não é permitido."); // trava registros
+  if (/\binto\b/i.test(clean)) throw new Error("SELECT INTO não é permitido."); // cria tabela a partir de SELECT
+  // Funções bloqueadas: chamadas pelo nome (com ou sem schema, ex.:
+  // pg_catalog.set_config) ou com o nome entre aspas ("set_config").
+  for (const m of clean.matchAll(/\b([a-z_][a-z0-9_$]*)\s*\(/gi))
+    if (FUNC_BLOQUEADAS.test(m[1])) throw new Error(`Função não permitida: ${m[1].toLowerCase()}.`);
+  for (const id of idents)
+    if (FUNC_BLOQUEADAS.test(id)) throw new Error(`Função não permitida: ${id.toLowerCase()}.`);
   return q;
 }
 
@@ -480,7 +516,7 @@ function debugTap(payload, status) {
 /* =============================================================================
  * Servidor HTTP: interface estática + endpoints + proxy do Ollama
  * ========================================================================== */
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
     // Arquivos estáticos da interface.
     if (req.method === "GET" && STATIC[req.url]) {
@@ -531,7 +567,15 @@ http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, req.url.startsWith("/ollama/") ? 502 : 400, { error: err.message });
     else res.end();
   }
-}).listen(PORT, "127.0.0.1", () => {
-  console.log(`Text-to-SQL em http://localhost:${PORT}`);
-  if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
 });
+
+// "node server.js" (ou npm start) sobe o servidor. Quando o arquivo é carregado
+// por require (testes em testes/), nada escuta na rede: só as funções de
+// verificação são exportadas para serem testadas isoladamente.
+if (require.main === module) {
+  server.listen(PORT, "127.0.0.1", () => {
+    console.log(`Text-to-SQL em http://localhost:${PORT}`);
+    if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
+  });
+}
+module.exports = { stripForCheck, assertReadable };

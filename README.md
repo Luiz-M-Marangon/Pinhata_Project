@@ -204,6 +204,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Driver `pg` no lugar de `node-firebird` | Dependência trocada (30/11); o `server.js` passa a usá-la na etapa 2 |
 | Conexão (`pgRun`: `BEGIN READ ONLY`, `statement_timeout`, `search_path`) | Implementada (30/11); erros de conexão testados, conexão bem-sucedida a conferir com o banco do protótipo |
 | Leitura do esquema pelo catálogo do PostgreSQL | Implementada (30/11); montagem de PK/FK testada com dados simulados; falta conferir com `\d` no banco do protótipo |
+| Verificação da camada 1 (`assertReadable`) para PostgreSQL | Concluída (30/11); `npm test` em `versão1` (testes em `versão1/testes/`) |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Pendente |
 | Execução com cursor, limite de linhas e `statement_timeout` | Pendente |
 | Erros do PostgreSQL traduzidos em dicas | Pendente |
