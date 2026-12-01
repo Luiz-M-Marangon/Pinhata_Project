@@ -206,7 +206,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Leitura do esquema pelo catálogo do PostgreSQL | Implementada (30/11); montagem de PK/FK testada com dados simulados; falta conferir com `\d` no banco do protótipo |
 | Verificação da camada 1 (`assertReadable`) para PostgreSQL | Concluída (30/11); `npm test` em `versão1` (testes em `versão1/testes/`) |
 | Conferência com `EXPLAIN` (inclui `WITH`) | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
-| Execução com cursor, limite de linhas e `statement_timeout` | Pendente |
+| Execução com cursor, limite de linhas e `statement_timeout` | Implementada (30/11); testada com driver simulado, falta conferir no banco do protótipo |
 | Erros do PostgreSQL traduzidos em dicas | Pendente |
 | Prompts sem regras do Firebird | Pendente |
 | Lista de "erro de dialeto" da avaliação adaptada | Pendente |
@@ -232,7 +232,8 @@ Até 30/11/2026 a ferramenta trabalhava somente com Firebird 2.5 e foi testada (
 - **Tamanho do prompt:** se esquema e descrições passarem de `OLLAMA_NUM_CTX`, o Ollama descarta o excesso sem avisar. A interface estima o tamanho e avisa.
 - **Seleção automática de tabelas:** comparação de palavras, sem sinônimos.
 - A conferência do servidor verifica sintaxe e existência de objetos, não regras de negócio.
-- Valores `numeric` e `bigint` chegam como texto pelo driver `pg`; datas são exibidas no fuso local.
+- Valores `numeric` e `bigint` chegam como texto pelo driver `pg` (preserva a precisão); `date` é exibido como `AAAA-MM-DD`, sem fuso; `timestamp` é exibido no fuso local; `boolean` aparece como `true`/`false`.
+- Colunas de mesmo nome no resultado (ex.: duas `nome`) são renomeadas para `nome_2`, `nome_3`... na tabela de resultados.
 - **Interpretação pelo SQLCoder:** o modelo foi treinado para gerar SQL, não para descrever tabelas; o formato `COMMENT ON` aproxima a tarefa do que ele conhece, mas ele pode deixar colunas sem descrição. Compare com `DESC_MODEL`.
 - O protótipo usa dados sintéticos: os resultados não representam diretamente o desempenho em um ERP real com nomes legados.
 - **Fine-tuning:** não implementado. Viabilidade em `docs/viabilidade-fine-tuning.md`; tratado como trabalho futuro.

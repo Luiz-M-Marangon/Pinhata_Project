@@ -175,6 +175,7 @@ Substitua `executeFb` (l. 335–357).
 - `cleanValue` (l. 314–325): tratar `boolean` (hoje cairia em `"[objeto]"`), `bigint`, `numeric` (o `pg` devolve texto), `Date`, arrays e JSON (`JSON.stringify` curto).
 - `truncated` e `elapsedMs` como hoje.
 - **Aceite:** consulta com mais de `MAX_ROWS` linhas → `truncated: true`; `ORDER BY` preservado; `SELECT pg_sleep(60)` é cancelado pelo `statement_timeout` com mensagem clara.
+- **Situação (30/11/2026): implementada, aceite parcial.** `executePg` usa `DECLARE t2s_cur NO SCROLL CURSOR FOR\n<consulta>` + `FETCH FORWARD MAX_ROWS+1` com `rowMode: 'array'`, dentro de `pgRun`. A interface continua recebendo objetos: nomes repetidos são desambiguados no servidor (`uniqueNames`: `nome`, `nome_2`) e `columns` vem de `result.fields` (também com zero linhas). `date` (OID 1082) fica como texto por um parser na própria consulta; `cleanValue` trata `boolean`, `bigint`, `interval`, arrays e JSON. Testes em `versão1/testes/execucao.test.js` (driver simulado): cursor, truncamento, ordem, `WITH`, vazio, nomes repetidos, tipos e `57014`. **Falta:** rodar contra o PostgreSQL real (inclusive `pg_sleep(60)`). `fbFriendly` ficou sem uso e sai na etapa 7.
 
 ### Etapa 7: `server.js`, mensagens de erro
 Substitua `fbFriendly` (l. 168–220) por uma tradução baseada em `err.code` (SQLSTATE) e `err.position`:

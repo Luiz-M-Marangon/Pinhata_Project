@@ -393,48 +393,84 @@ async function validatePg(sql) {
 }
 
 // Converte valores para algo serializável em JSON e legível na tabela.
-// DECIMAL/NUMERIC pode chegar como string do driver — mantemos como veio.
+// Como o driver pg entrega cada tipo do PostgreSQL:
+//   numeric e bigint chegam como TEXTO (preserva a precisão: mantemos assim);
+//   boolean chega como true/false (mantido; a tabela mostra "true"/"false");
+//   date chega como texto "AAAA-MM-DD" (parser trocado em executePg, sem fuso);
+//   timestamp/timestamptz chegam como Date (exibidos no fuso local);
+//   interval chega como objeto (convertido para o texto do PostgreSQL);
+//   arrays e json/jsonb chegam como objetos JS (JSON curto).
 function cleanValue(v) {
   if (v === null || v === undefined) return null;
   if (Buffer.isBuffer(v) || v instanceof Uint8Array) return "[binário]";
   if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return String(v); // 'infinity' e afins
     // Formata no fuso local para não deslocar a data (evita o shift de UTC).
     const p = n => String(n).padStart(2, "0");
     return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} ${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}`;
   }
   const t = typeof v;
-  if (t === "string" || t === "number") return v;
-  return "[objeto]"; // BLOB e tipos não reconhecidos aparecem como marcador
+  if (t === "string" || t === "number" || t === "boolean") return v;
+  if (t === "bigint") return v.toString();
+  if (t === "object" && typeof v.toPostgres === "function") return v.toPostgres() || "0"; // interval
+  if (t === "object") { const j = JSON.stringify(v); return j.length > 200 ? j.slice(0, 199) + "…" : j; }
+  return "[objeto]"; // tipos não reconhecidos aparecem como marcador
+}
+
+// Nomes de coluna únicos e na ordem do resultado. Duas colunas "nome" (ex.:
+// cliente e vendedor) se sobrescreveriam num objeto e estragariam a comparação
+// com a consulta de referência; a repetida vira "nome_2", "nome_3"...
+function uniqueNames(names) {
+  const usados = new Set();
+  return names.map(n => {
+    let nome = n, i = 2;
+    while (usados.has(nome)) nome = `${n}_${i++}`;
+    usados.add(nome);
+    return nome;
+  });
 }
 
 /* ---------- execução com resultados ---------- */
-// Executa a consulta JÁ VALIDADA e CONFIRMADA pelo usuário e devolve no máximo
+// Executa a consulta JÁ VERIFICADA e CONFIRMADA pelo usuário e devolve no máximo
 // MAX_ROWS linhas. Busca-se MAX_ROWS + 1 apenas para saber se houve truncamento.
-// - Consultas normais são embrulhadas em SELECT FIRST n (camada 3): o Firebird
-//   devolve poucas linhas mesmo se a consulta casasse com milhões.
-// - Consultas com WITH não podem ser embrulhadas no Firebird 2.5; nelas, o
-//   limite é aplicado depois, aqui no servidor (limitação documentada no README).
-//   A transação READ ONLY continua garantindo a somente leitura.
-async function executeFb(sql) {
+// Cursor (DECLARE + FETCH) na mesma transação READ ONLY de pgRun:
+//   - o PostgreSQL entrega só as linhas pedidas, mesmo que a consulta case com
+//     milhões (não materializa tudo no servidor da ferramenta);
+//   - a ordem do ORDER BY é preservada (nada embrulha a consulta);
+//   - funciona igual para WITH.
+// O DECLARE é montado aqui com a consulta já verificada pela camada 1, que
+// garante uma única instrução de leitura. A quebra de linha antes da consulta e
+// nada depois dela: um comentário no início ou no fim não altera o comando.
+// rowMode 'array' + result.fields: colunas de mesmo nome não se perdem.
+async function executePg(sql) {
   const q = assertReadable(sql); // camada 1
-  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte um Firebird primeiro.");
+  if (!pgOpts) throw new Error("Nenhum banco conectado. Conecte ao PostgreSQL primeiro.");
   const limit = MAX_ROWS + 1;
+  // date (OID 1082) fica como texto: sem isso o driver cria um Date à meia-noite
+  // local e a tabela mostraria "2026-01-05 00:00:00".
+  const { types } = require("pg");
+  const parsers = types && { getTypeParser: (oid, fmt) => oid === 1082 ? (v => v) : types.getTypeParser(oid, fmt) };
   const t0 = Date.now();
-  const data = /^with\b/i.test(stripForCheck(q))
-    ? await pgRun(tr => pgQuery(tr, q))
-    : await pgRun(tr => pgQuery(tr, `SELECT FIRST ${limit} * FROM (\n${q}\n) t`))
-      .catch(err => { throw new Error(fbFriendly(err, q)); }); // erro traduzido também na execução
-
-  const rows = data.slice(0, MAX_ROWS).map(r => {
+  let data;
+  try {
+    data = await pgRun(async client => {
+      await client.query(`DECLARE t2s_cur NO SCROLL CURSOR FOR\n${q}`);
+      return client.query({ text: `FETCH FORWARD ${limit} FROM t2s_cur`, rowMode: "array", ...(parsers ? { types: parsers } : {}) });
+    });
+  } catch (err) {
+    throw new Error(pgErrMsg(err)); // tradução por SQLSTATE dos erros de consulta: etapa 7
+  }
+  const columns = uniqueNames((data.fields || []).map(f => f.name));
+  const rows = data.rows.slice(0, MAX_ROWS).map(r => {
     const o = {};
-    for (const k of Object.keys(r)) o[k] = cleanValue(r[k]);
+    columns.forEach((c, i) => o[c] = cleanValue(r[i]));
     return o;
   });
   return {
-    columns: rows.length ? Object.keys(rows[0]) : [], // nomes das colunas na ordem do banco
+    columns, // nomes das colunas na ordem do banco (também quando não há linhas)
     rows,
     rowCount: rows.length,
-    truncated: data.length > MAX_ROWS, // veio MAX_ROWS+1 => resultado foi cortado
+    truncated: data.rows.length > MAX_ROWS, // veio MAX_ROWS+1 => resultado foi cortado
     elapsedMs: Date.now() - t0
   };
 }
@@ -563,7 +599,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && req.url === "/api/validate")
       return send(res, 200, await validatePg(JSON.parse((await readBody(req)) || "{}").sql));
     if (req.method === "POST" && req.url === "/api/execute")
-      return send(res, 200, await executeFb(JSON.parse((await readBody(req)) || "{}").sql));
+      return send(res, 200, await executePg(JSON.parse((await readBody(req)) || "{}").sql));
     send(res, 404, { error: "Não encontrado." });
   } catch (err) {
     // Erro do proxy do Ollama => 502 (serviço externo); demais => 400 (pedido inválido).
@@ -581,4 +617,4 @@ if (require.main === module) {
     if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
   });
 }
-module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg };
+module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg, executePg, cleanValue };
