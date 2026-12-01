@@ -213,9 +213,32 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Lista de "erro de dialeto" da avaliação adaptada | Concluído (30/11) |
 | Interface: campo Schema, porta 5432, contexto por banco e schema | Concluído (30/11); demais textos da tela na etapa 11 |
 | Cenários A/B com as mesmas tabelas | Concluído (30/11); exemplos fora dos dois cenários (decisão do autor) |
-| Testes de ponta a ponta e bateria de avaliação | Pendente |
+| Testes automáticos sem banco (`npm test`) | Concluído (30/11): 24 testes passando |
+| Testes com o banco real (`npm run test:banco`) | Script pronto; aguarda o `erp_tcc` e a senha do autor |
+| Teste de ponta a ponta no navegador e bateria de avaliação | Pendente (autor) |
 
 O passo a passo técnico de cada item está no `AGENTS.md` (seção 12). A versão Firebird fica preservada no Git (tag `firebird-final`).
+
+## Testes executados
+
+Somente o que foi de fato executado. Ambiente em 30/11/2026: Windows 11 Pro, Node.js 24.20.0, `pg` 8.23.1, serviço `postgresql-x64-18` (registre a versão exata com `SELECT version();`), Ollama 0.40.19, `sqlcoder:7b` (digest `77ac14348387…`) e `sqlcoder:15b` (digest `93bb0e8a904f…`).
+
+**Automáticos, sem banco nem Ollama** (`npm test` dentro de `versão1`; 24 testes, todos passando; arquivos em `versão1/testes/`):
+
+| Arquivo | O que confere |
+|---|---|
+| `camada1.test.js` | Itens 1 e 2 da etapa 10 (escrita, várias instruções, `SELECT INTO`, `FOR UPDATE`, CTE com `DELETE` e `set_config` recusados; `'DROP TABLE x'`, `$$;$$` e comentário no início aceitos) e tentativas de driblar a verificação (`"set_config"(...)`, `U&"..."`, `;` escondido em comentário ou em `E'...'`, `pg_read_file`, `lo_import`, `dblink`, `query_to_xml`) |
+| `conferencia.test.js` | `EXPLAIN` dentro de `BEGIN READ ONLY` → `SET LOCAL statement_timeout` → `SET LOCAL search_path` → `ROLLBACK` → fechamento, também em erro; `WITH` conferido (driver `pg` simulado) |
+| `execucao.test.js` | Cursor `DECLARE`/`FETCH` de `MAX_ROWS + 1`, truncamento, ordem, `WITH`, conjunto vazio, colunas de mesmo nome, conversão de tipos e erro `57014` (driver simulado) |
+| `mensagens.test.js` | Mensagens de tabela/coluna inexistente (com a sugestão do PostgreSQL), sintaxe com `TOP`, consulta cortada, `DATEDIFF`, `CONTAINING`, crases, `IFNULL`, `GROUP BY`, tipo incompatível, escrita, senha, banco inexistente, tempo esgotado e servidor desligado; amostra com `LIMIT $1` e filtro de privacidade (erros simulados) |
+
+**Com o PostgreSQL local, sem a senha do usuário de leitura:** conectar com servidor desligado, senha errada (`28P01`), servidor inexistente e servidor sem resposta (10 s) gera mensagens distintas, pela API e pela tela.
+
+**No navegador, com Ollama e banco simulados:** prompts das perguntas e da interpretação para PostgreSQL; cenário A sem nenhum comentário e B com o dicionário, com o mesmo DDL e a mesma seleção fixada (inclusive após mudar as marcações); exemplos só no uso normal; filtros, totais por cenário e CSV com `cenario`, `nivel` e `colunas_enviadas`.
+
+**Teste de fumaça com o Ollama real (não é medição):** com esquema simulado (`clientes`, `pedidos_venda`), cenário B e `sqlcoder:7b`, duas perguntas geraram SQL na sintaxe do PostgreSQL (`ILIKE`, `TRUE`, `INTERVAL '30 days'`, `LIMIT`), aceito pela camada 1. As duas respostas tinham erro **semântico**: contou clientes (`COUNT(*)`) em vez de listá-los e filtrou `status = 'feito'` em vez de `'faturado'`, embora a descrição da coluna citasse os valores. A primeira geração levou 31 s (29 s carregando o modelo); a segunda, 5 s.
+
+**Com o banco do protótipo (a executar pelo autor):** `npm run test:banco` em `versão1` confere a conexão com `t2s_leitura`, imprime o esquema lido para comparar com `\d` (etapa 3), a recusa de escrita pela transação somente leitura com `25006` (item 3), `EXPLAIN` com `WITH`, `ORDER BY` com truncamento, tipos e `pg_sleep` cancelado (item 4) e as mensagens do item 5. A senha é pedida no terminal e não é gravada. O item 6 (ponta a ponta no navegador com `sqlcoder:7b`) é manual.
 
 ## Histórico: versão Firebird 2.5
 

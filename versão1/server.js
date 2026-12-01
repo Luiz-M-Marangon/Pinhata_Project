@@ -642,4 +642,4 @@ if (require.main === module) {
     if (DEBUG_PROMPT) console.log("Diagnóstico ligado: últimas gerações gravadas em versão1/debug/ (desligue DEBUG_PROMPT depois).");
   });
 }
-module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg, executePg, cleanValue, pgFriendly, pgErrMsg, sampleTable };
+module.exports = { stripForCheck, assertReadable, connectPostgres, validatePg, executePg, cleanValue, pgFriendly, pgErrMsg, sampleTable, pgRun, getSchema: () => pgSchema };

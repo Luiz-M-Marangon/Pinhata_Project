@@ -226,6 +226,7 @@ Registre no `README.md` (seção de testes) apenas o que for de fato executado.
 4. `EXPLAIN` com `WITH`; execução com `ORDER BY` e truncamento; `pg_sleep` cancelado pelo timeout.
 5. Mensagens: tabela inexistente, coluna inexistente, sintaxe, função inexistente, senha errada, servidor desligado.
 6. Ponta a ponta no navegador com `sqlcoder:7b`: conectar, interpretar duas tabelas, gerar, conferir, executar, marcar a semântica, exportar o CSV.
+- **Situação (30/11/2026): itens 1, 2 e 5 executados sem banco; itens 3, 4 e 5 com banco prontos para rodar.** `npm test` (24 testes, sem banco: camada 1, conferência, execução e mensagens com driver simulado). `npm run test:banco` (`versão1/testes/integracao.js`) cobre os itens 3, 4 e 5 contra o PostgreSQL real usando as funções do `server.js` (exporta `pgRun` e `getSchema` para isso); conexão pelas variáveis `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSCHEMA`, `PGUSER` e senha pedida no terminal (ou `PGPASSWORD`); usa `statement_timeout` de 3 s por padrão para o teste do `pg_sleep`. Executado aqui só o caminho de falha (senha errada e sem terminal). Teste de fumaça com o Ollama real e esquema simulado registrado no README. **Falta (autor):** `npm run test:banco` com o `erp_tcc` e o item 6 no navegador.
 
 ### Etapa 11: documentação
 - `README.md`: atualizar "Situação da migração", "Fluxo", "Testes executados" (novo) e versões. Remover avisos de "comportamento pretendido" conforme as etapas forem concluídas.

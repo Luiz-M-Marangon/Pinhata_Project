@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "description": "Ferramenta Text-to-SQL para PostgreSQL com SQLCoder via Ollama (protótipo de ERP)",
-  "scripts": { "start": "node server.js", "test": "node --test" },
+  "scripts": { "start": "node server.js", "test": "node --test", "test:banco": "node testes/integracao.js" },
   "engines": { "node": ">=20.12" },
   "dependencies": { "pg": "^8.23.1" }
 }
