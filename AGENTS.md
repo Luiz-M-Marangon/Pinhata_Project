@@ -104,6 +104,7 @@ Prazo: entrega do TCC em 04/12/2026. Faça uma etapa por vez, teste e só então
 - `git tag firebird-final` no commit atual e `git checkout -b postgres`.
 - Lembre o autor de **exportar o CSV** da tela de avaliação (os registros ficam no `localStorage`).
 - **Aceite:** tag criada, trabalho na branch `postgres`.
+- **Situação (30/11/2026): concluída.** Tag anotada `firebird-final` no commit `46c4d44` (inclui as últimas alterações da interface Firebird); branch `postgres` criada a partir dele. Tag e branch ainda não foram enviadas ao GitHub (`git push origin firebird-final postgres`, quando o autor decidir).
 
 ### Etapa 1: dependência
 - `versão1/package.json`: trocar `node-firebird` por `pg`; atualizar `name` e `description` (ex.: `text-to-sql-postgres`). Atualizar a `description` do `package.json` da raiz.
