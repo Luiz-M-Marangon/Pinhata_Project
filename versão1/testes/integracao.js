@@ -106,8 +106,12 @@ async function recusa(p, re){
   // Item 5: mensagens.
   await caso("item 5: tabela inexistente", () => recusa(s.validatePg("SELECT * FROM tabela_que_nao_existe"), /^Tabela inexistente/));
   await caso("item 5: coluna inexistente", () => recusa(s.validatePg(`SELECT coluna_que_nao_existe FROM ${tabela.name}`), /^Coluna inexistente/));
-  await caso("item 5: erro de sintaxe (TOP)", () => recusa(s.validatePg(`SELECT TOP 5 * FROM ${tabela.name}`), /^Erro de sintaxe.*LIMIT/));
-  await caso("item 5: função inexistente (DATEDIFF)", () => recusa(s.validatePg("SELECT DATEDIFF(day, now(), now())"), /^Função ou operador inexistente.*DATEDIFF/));
+  // Com sintaxe de outro banco reconhecida, a mensagem começa pela dica de dialeto.
+  await caso("item 5: erro de sintaxe (TOP)", () => recusa(s.validatePg(`SELECT TOP 5 * FROM ${tabela.name}`), /^Provável sintaxe de outro banco: SELECT FIRST n \/ TOP n.*LIMIT.*Erro de sintaxe/));
+  // DATEDIFF(day, ...): o PostgreSQL resolve os argumentos antes da função e
+  // responde 42703 (coluna "day" não existe), não 42883.
+  await caso("item 5: DATEDIFF(day, ...) dá 42703 com a dica de DATEDIFF no início", () => recusa(s.validatePg("SELECT DATEDIFF(day, now(), now())"), /^Provável sintaxe de outro banco: DATEDIFF\/DATEADD.*Coluna inexistente/));
+  await caso("item 5: DATEDIFF('day', ...) dá 42883 com a dica de DATEDIFF no início", () => recusa(s.validatePg("SELECT DATEDIFF('day', now(), now())"), /^Provável sintaxe de outro banco: DATEDIFF\/DATEADD.*Função ou operador inexistente/));
   await caso("item 5: senha errada", () => recusa(s.connectPostgres({ ...cfg, password: password + "-errada" }), /usuário ou senha inválidos/));
   await caso("item 5: servidor desligado (porta 1)", () => recusa(s.connectPostgres({ ...cfg, port: "1", password }), /não respondeu/));
   await caso("item 5: a conexão anterior continua valendo após as falhas", async () => {

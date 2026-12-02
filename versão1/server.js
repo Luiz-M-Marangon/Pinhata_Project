@@ -318,6 +318,14 @@ function pgFriendly(err, q, prefixo = 0) {
   }
   const onde = local ? ` Posição: ${local.texto}.` : "";
   const sugestao = err.hint ? `; sugestão do PostgreSQL: ${err.hint}` : "";
+  // Com sintaxe de outro banco reconhecida, a dica de dialeto vem PRIMEIRO nos
+  // erros que ela costuma provocar. Ex.: DATEDIFF(day, a, b) dá 42703 ("coluna
+  // day não existe") antes do 42883, porque o PostgreSQL resolve os argumentos
+  // antes da função; começar por "Coluna inexistente" induziria a classificar o
+  // caso como alucinação na avaliação. "sintaxe de outro banco:" continua no
+  // texto para a interface reconhecer (dialectHints no app.js).
+  if (dialetos.length && ["42703", "42601", "42883"].includes(err.code))
+    return `Provável sintaxe de outro banco: ${dialetos.join("; ")}. ${dica}${onde} (detalhe: ${err.message}${sugestao})`;
   return `${dica}${dialeto}${onde} (detalhe: ${err.message}${sugestao})`;
 }
 

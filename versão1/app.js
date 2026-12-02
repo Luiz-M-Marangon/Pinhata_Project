@@ -61,6 +61,7 @@ function setSide(open){
 function show(view){
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + view);
   if (view === "eval") renderEval();
+  if (view === "ask") renderSelPanel();
   document.querySelectorAll(".nav").forEach(n => n.classList.toggle("on", n.dataset.view === view));
   if (innerWidth < 768) setSide(false);
 }
@@ -729,8 +730,12 @@ function buildSchema(tables = marked(), opts = {}){
 // modelo usar tabelas que a pergunta não pediu (ex.: JOIN com CADPESSOA numa
 // pergunta só sobre CADRECEBER). Aqui escolhemos, entre as MARCADAS, só as que
 // têm relação com as palavras da pergunta. É uma heurística simples, sem modelo:
-//   - pergunta cita o nome exato de tabelas (ex.: "cadreceber") -> só elas;
-//   - senão, pontua cada palavra da pergunta em cada tabela (nome da tabela 5,
+//   - tabelas citadas pelo nome exato (ex.: "produtos") são SEMENTE: entram
+//     sempre, mas não encerram a busca. Com nomes em português no plural
+//     (produtos, clientes...), quase toda pergunta cita uma tabela; antes, a
+//     seleção parava nela e "quais produtos mais tiveram vendas" enviava só
+//     produtos. Só a palavra que é o nome da tabela sai das restantes;
+//   - as demais palavras são pontuadas em cada tabela (nome da tabela 5,
 //     coluna com o MESMO nome da palavra 4, descrição da tabela 3, parte do nome
 //     de uma coluna 2, descrição de coluna 1) e escolhe o menor conjunto de
 //     tabelas que explica as palavras (no máximo 4).
@@ -757,7 +762,6 @@ function selectTables(question){
   const cand = marked();
   const toks = qTokens(question);
   const explicit = cand.filter(t => toks.includes(norm(t.name)));
-  if (explicit.length) return { tables: explicit, why: "citadas na pergunta" };
   // Para cada tabela: quanto cada palavra da pergunta "casa" com ela.
   const info = cand.map(t => {
     const c = tctx(t.name), name = norm(t.name);
@@ -787,6 +791,13 @@ function selectTables(question){
   // Assim "clientes ativos" fica só na tabela que tem as duas coisas, mas
   // "clientes que compraram" acrescenta a tabela de vendas ligada a ela.
   const restantes = new Set(toks), chosen = [];
+  // Sementes: as tabelas citadas pelo nome entram primeiro; das restantes sai
+  // apenas a palavra que é o nome delas, e a cobertura continua (com o
+  // desempate por chave estrangeira) para as demais palavras.
+  for (const t of explicit){
+    chosen.push(info.find(x => x.t === t));
+    restantes.delete(norm(t.name));
+  }
   while (restantes.size && chosen.length < MAX_AUTO_TABLES){
     let best = null;
     for (const x of info){
@@ -803,36 +814,96 @@ function selectTables(question){
     chosen.push(best.x);
     for (const w of [...restantes]) if (best.x.m.has(w)) restantes.delete(w);
   }
-  return { tables: chosen.map(x => x.t), why: "escolhidas pela pergunta" };
+  const extras = chosen.length - explicit.length;
+  const why = !explicit.length ? "escolhidas pela pergunta"
+    : extras ? `citadas na pergunta + ${extras} escolhida(s) pelas demais palavras` : "citadas na pergunta";
+  return { tables: chosen.map(x => x.t), why };
 }
 
 // Seleção fixada da pergunta para os cenários A/B (etapa 9). A chave é a
 // pergunta normalizada (espaços e maiúsculas não importam). Guarda as tabelas
 // e, de cada uma, as colunas marcadas no momento: se a pessoa mudar as marcas
 // depois, A e B continuam recebendo o mesmo esquema. "Refazer" apaga a entrada.
+// Cada entrada guarda também "modo": "automatica" (as tabelas são exatamente as
+// da seleção automática) ou "manual" (a pessoa mudou a lista no painel "Tabelas
+// desta pergunta"). Entradas antigas, sem modo, foram fixadas automaticamente.
 const selKey = q => oneLine(q).toLowerCase();
+const selCols = t => t.columns.filter(col => !tctx(t.name).skip[col.name]).map(col => col.name);
+const autoNames = q => q ? selectTables(q).tables.map(t => t.name) : [];
+const MODO = { manual: "manual", automatica: "automática" };
+function saveSelection(question, names){
+  const auto = autoNames(question);
+  const modo = names.length === auto.length && names.every(n => auto.includes(n)) ? "automatica" : "manual";
+  const tables = names.map(n => db.tables.find(t => t.name === n)).filter(Boolean);
+  const cols = Object.fromEntries(tables.map(t => [t.name, selCols(t)]));
+  ctx.selecoes ||= {};
+  ctx.selecoes[selKey(question)] = { cols, em: new Date().toISOString(), modo };
+  store.set(ctxKey, ctx);
+  return { tables, cols, modo };
+}
 function fixedSelection(question){
   ctx.selecoes ||= {};
   const f = ctx.selecoes[selKey(question)];
   if (f){
     const tables = Object.keys(f.cols).map(n => db.tables.find(t => t.name === n)).filter(Boolean);
+    const modo = f.modo || "automatica";
     if (tables.length === Object.keys(f.cols).length)
-      return { tables, cols: f.cols, why: `seleção fixada em ${new Date(f.em).toLocaleString("pt-BR")}, a mesma nos cenários A e B` };
+      return { tables, cols: f.cols, modo, why: `seleção ${MODO[modo]} fixada em ${new Date(f.em).toLocaleString("pt-BR")}, a mesma nos cenários A e B` };
     toast("Uma tabela da seleção fixada não existe mais no banco: a seleção foi refeita.", "error");
   }
-  const s = selectTables(question);
-  if (!s.tables.length) return s;
-  const cols = Object.fromEntries(s.tables.map(t => [t.name, t.columns.filter(col => !tctx(t.name).skip[col.name]).map(col => col.name)]));
-  ctx.selecoes[selKey(question)] = { cols, em: new Date().toISOString() };
-  store.set(ctxKey, ctx);
-  return { tables: s.tables, cols, why: `${s.why}; seleção fixada agora para os cenários A e B` };
+  // Ainda não fixada: usa as tabelas marcadas no painel, se ele foi preenchido
+  // para esta pergunta; senão, a seleção automática.
+  const names = selPanelQ === question.trim() ? panelNames() : autoNames(question);
+  if (!names.length) return { tables: [], why: "" };
+  const s = saveSelection(question, names);
+  return { ...s, why: `seleção ${MODO[s.modo]}, fixada agora para os cenários A e B` };
 }
 function resetFixedSelection(){
   const q = $("q").value.trim();
   if (!q || !ctx.selecoes?.[selKey(q)]) return toast("Esta pergunta não tem seleção fixada.", "error");
   delete ctx.selecoes[selKey(q)];
   store.set(ctxKey, ctx);
-  toast("Seleção desta pergunta apagada: a próxima geração em A ou B fixa uma nova.", "success");
+  renderSelPanel(true);
+  toast("Seleção desta pergunta apagada: marque as tabelas e fixe de novo (ou gere em A ou B para fixar as marcadas).", "success");
+}
+
+// Painel "Tabelas desta pergunta" (só nos cenários A/B). Lista as tabelas
+// marcadas em Conexão e contexto; vem preenchido com a seleção fixada da
+// pergunta ou, se não houver, com a seleção automática. É refeito quando a
+// pergunta muda (ao sair da caixa), e não a cada tecla, para não desfazer o
+// que a pessoa marcou.
+let selPanelQ = null; // pergunta para a qual o painel foi preenchido
+const panelNames = () => [...$("sel-list").querySelectorAll("input:checked")].map(i => i.value);
+function renderSelPanel(sugerir){
+  const cen = $("cenario").value;
+  $("sel-fix").hidden = !cen;
+  if (!cen || !db) return;
+  const q = $("q").value.trim();
+  const f = q ? ctx.selecoes?.[selKey(q)] : null;
+  if (sugerir !== true && selPanelQ === q && $("sel-list").childElementCount) return updateSelState();
+  selPanelQ = q;
+  const marcadas = new Set(f && sugerir !== true ? Object.keys(f.cols) : autoNames(q));
+  const tabs = marked();
+  $("sel-list").innerHTML = tabs.length
+    ? tabs.map(t => `<label><input type="checkbox" value="${esc(t.name)}"${marcadas.has(t.name) ? " checked" : ""}>${esc(t.name)}</label>`).join("")
+    : `<span class="mini">Nenhuma tabela marcada em Conexão e contexto.</span>`;
+  updateSelState();
+}
+function updateSelState(){
+  const q = $("q").value.trim(), f = q ? ctx.selecoes?.[selKey(q)] : null;
+  $("sel-state").textContent = !q ? "Escreva a pergunta: as tabelas serão sugeridas pela seleção automática."
+    : f ? `Fixada (${MODO[f.modo || "automatica"]}) em ${new Date(f.em).toLocaleString("pt-BR")}: ${Object.keys(f.cols).join(", ")}. A e B usam exatamente essas tabelas (e as colunas marcadas ao fixar). Para mudar, marque abaixo e clique em "Fixar esta escolha".`
+    : "Ainda não fixada: marque as tabelas (já vêm as da seleção automática) e clique em \"Fixar esta escolha\", ou gere em A ou B para fixar as marcadas.";
+}
+function saveSelectionFromPanel(){
+  const q = $("q").value.trim();
+  if (!q) return toast("Escreva a pergunta antes de fixar as tabelas.", "error");
+  if (selPanelQ !== q) renderSelPanel();
+  const names = panelNames();
+  if (!names.length) return toast("Marque ao menos uma tabela.", "error");
+  const s = saveSelection(q, names);
+  updateSelState();
+  toast(`Tabelas fixadas para esta pergunta (seleção ${MODO[s.modo]}).`, "success");
 }
 
 // Escolhe os exemplos PARECIDOS com a pergunta; empate fica com o mais recente.
@@ -902,8 +973,10 @@ async function generate(){
   // ela é calculada com o dicionário completo (selectTables usa as descrições
   // mesmo no cenário A) e guardada com as colunas; depois é reutilizada, para A
   // e B enviarem exatamente as mesmas tabelas e colunas. Fica no contexto
-  // (ctx.selecoes), que é exportado junto com o dicionário.
+  // (ctx.selecoes), que é exportado junto com o dicionário. A pessoa pode
+  // escolher as tabelas à mão no painel "Tabelas desta pergunta" (modo manual).
   const sel = cen ? fixedSelection(question) : selectTables(question);
+  if (cen) renderSelPanel();
   if (!sel.tables.length){
     $("used").textContent = "Nenhuma tabela marcada parece relacionada à pergunta. Cite o nome da tabela (ex.: clientes) ou descreva as tabelas em Conexão e contexto.";
     return toast("Nenhuma tabela relacionada à pergunta foi encontrada.", "error");
@@ -945,7 +1018,7 @@ async function generate(){
   // percebido (do pedido ao fim da resposta); "loadMs" é a parte que o Ollama
   // gastou carregando o modelo na memória (load_duration, em nanossegundos).
   const base = m => ({ q: question, m, tabelas: sel.tables.map(t => t.name).join(", "), colunas, exemplos: ex.length,
-    cenario: cen || null, nivel: nivel || null,
+    cenario: cen || null, nivel: nivel || null, selecao: cen ? sel.modo : null,
     ms: Math.round(performance.now() - t0), loadMs: fim?.load_duration != null ? Math.round(fim.load_duration / 1e6) : null });
   try{
     const model = $("model").value || "sqlcoder:7b"; // lido a cada geração: trocar o modelo não exige reconectar
@@ -1215,6 +1288,7 @@ function saveAsExample(){
 //   cenario: null (uso normal) | "A" (sem descrições) | "B" (com dicionário)
 //   nivel  : null | "simples" | "intermediaria" | "complexa" | "impossivel"
 //   colunas: tabelas e colunas enviadas, "tabela(col1, col2); ..." (conferência A × B)
+//   selecao: null (uso normal) | "automatica" | "manual" (tabelas escolhidas no painel)
 // A sintaxe registrada é a do SQL como o modelo gerou: só a conferência
 // automática logo após a geração conta, e nunca depois de o SQL ser editado.
 // Não são registradas: gerações interrompidas pelo usuário e falhas de ambiente
@@ -1400,6 +1474,7 @@ function renderEval(){
         dh.length ? "Sintaxe de outro banco que o PostgreSQL não aceita: " + dh.join(", ") : "",
         r.cenario ? `Cenário ${r.cenario} (${r.cenario === "A" ? "sem descrições" : "com dicionário"})` : "",
         r.nivel ? "Nível: " + (NIVEIS[r.nivel] || r.nivel) : "",
+        r.selecao ? "Seleção das tabelas: " + (MODO[r.selecao] || r.selecao) : "",
         r.colunas ? "Colunas enviadas: " + r.colunas : r.tabelas ? "Tabelas enviadas: " + r.tabelas : ""
       ].filter(Boolean);
       const cls = r.sem === "dial" ? "hl-dial" : (rejected(r) && !r.sem && dh.length) ? "hl-dial-sug" : "";
@@ -1435,7 +1510,7 @@ function exportEval(){
   const all = evalAll();
   if (!all.length) return toast("Não há registros para exportar.", "error");
   const cols = [["data", r => r.ts], ["banco", r => r.banco], ["modelo", r => r.m], ["cenario", r => r.cenario || ""], ["nivel", r => r.nivel || ""],
-    ["pergunta", r => r.q], ["tabelas_enviadas", r => r.tabelas], ["colunas_enviadas", r => r.colunas || ""],
+    ["pergunta", r => r.q], ["tabelas_enviadas", r => r.tabelas], ["colunas_enviadas", r => r.colunas || ""], ["selecao_tabelas", r => r.selecao || ""],
     ["exemplos", r => r.exemplos], ["tempo_geracao_ms", r => r.ms], ["carregamento_modelo_ms", r => r.loadMs], ["geracao", r => r.gen], ["sintaxe", r => r.sint], ["mensagem_banco", r => r.sintMsg],
     ["execucao", r => r.exec], ["linhas", r => r.linhas], ["mensagem_execucao", r => r.execMsg], ["editado", r => r.editado ? "sim" : "nao"],
     ["semantica", r => r.sem], ["provavel_dialeto", r => dialectHints(r).join(", ")], ["observacao", r => r.semNota], ["situacao", r => CATS.find(c => c.k === catOf(r)).label],
@@ -1594,7 +1669,10 @@ $("ev-niv").addEventListener("change", renderEval);
 // Cenário escolhido fica salvo no navegador (as medições costumam ser em série).
 $("cenario").value = store.get("t2s.cenario", "");
 $("sel-fix").hidden = !$("cenario").value;
-$("cenario").addEventListener("change", e => { store.set("t2s.cenario", e.target.value); $("sel-fix").hidden = !e.target.value; });
+$("cenario").addEventListener("change", e => { store.set("t2s.cenario", e.target.value); renderSelPanel(); });
+$("q").addEventListener("change", () => renderSelPanel()); // pergunta mudou (ao sair da caixa)
+$("sel-suggest").onclick = () => renderSelPanel(true);
+$("sel-save").onclick = saveSelectionFromPanel;
 $("sel-reset").onclick = resetFixedSelection;
 $("ev-export").onclick = exportEval;
 $("ev-clear").onclick = () => {

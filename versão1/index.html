@@ -140,7 +140,18 @@
        </select></div>
      </div>
      <p id="used" class="hint" aria-live="polite"></p>
-     <p class="hint" id="sel-fix" hidden><button class="link" id="sel-reset" type="button">Refazer a seleção fixada desta pergunta</button> (use só antes de medir: A e B devem usar a mesma seleção)</p>
+     <!-- Cenários A/B: tabelas da pergunta, sugeridas pela seleção automática e ajustáveis à mão; A e B usam a escolha fixada -->
+     <div id="sel-fix" class="sel-box" hidden>
+      <strong>Tabelas desta pergunta (cenários A e B)</strong>
+      <p class="hint" id="sel-state" aria-live="polite"></p>
+      <div id="sel-list" class="sel-list"></div>
+      <div class="sel-tools">
+       <button class="btn" id="sel-suggest" type="button" title="Marca as tabelas que a seleção automática escolhe para a pergunta.">Sugerir pela pergunta</button>
+       <button class="btn" id="sel-save" type="button" title="Fixa as tabelas marcadas (com as colunas marcadas em Conexão e contexto) para os cenários A e B.">Fixar esta escolha</button>
+       <button class="link" id="sel-reset" type="button">Apagar a seleção fixada</button>
+       <small>Fixe antes de medir: A e B devem usar a mesma seleção.</small>
+      </div>
+     </div>
      <div class="actions">
       <small>Ctrl + Enter para gerar</small>
       <div>

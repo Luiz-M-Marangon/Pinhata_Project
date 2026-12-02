@@ -43,8 +43,8 @@ test("coluna inexistente (42703) inclui a sugestão do PostgreSQL", () => {
 test("erro de sintaxe (42601) mostra o trecho e a dica de outro banco", () => {
   const q = "SELECT TOP 10 nome\nFROM clientes";
   const m = pgFriendly(erro("42601", 'erro de sintaxe em ou próximo a "10"', { position: String(P + 12) }), q, P);
-  assert.match(m, /^Erro de sintaxe\./);
-  assert.match(m, /Sintaxe de outro banco: SELECT FIRST n \/ TOP n .*use LIMIT n/);
+  // A dica de dialeto vem primeiro; o texto genérico do código vem depois.
+  assert.match(m, /^Provável sintaxe de outro banco: SELECT FIRST n \/ TOP n .*use LIMIT n.*\. Erro de sintaxe\./);
   assert.match(m, /linha 1, coluna 12, perto de "10 nome"/);
 });
 
@@ -55,10 +55,22 @@ test("consulta cortada no fim (42601) é apontada como incompleta", () => {
   assert.match(m, /\(fim da consulta\)/);
 });
 
-test("função inexistente (42883) com DATEDIFF sugere a forma do PostgreSQL", () => {
-  const q = "SELECT DATEDIFF(day, data_emissao, now()) FROM notas_fiscais";
+test("DATEDIFF('day', ...) dá 42883: dica de DATEDIFF no início", () => {
+  const q = "SELECT DATEDIFF('day', data_emissao, now()) FROM notas_fiscais";
   const m = pgFriendly(erro("42883", "função datediff(unknown, date, timestamp with time zone) não existe"), q);
-  assert.match(m, /^Função ou operador inexistente no PostgreSQL\. Sintaxe de outro banco: DATEDIFF\/DATEADD/);
+  assert.match(m, /^Provável sintaxe de outro banco: DATEDIFF\/DATEADD .*\. Função ou operador inexistente no PostgreSQL\./);
+});
+
+test("DATEDIFF(day, ...) dá 42703 (coluna \"day\"): dica de DATEDIFF no início, não alucinação", () => {
+  // O PostgreSQL resolve os argumentos antes da função: "day" vira coluna inexistente.
+  const q = "SELECT DATEDIFF(day, now(), now())";
+  const m = pgFriendly(erro("42703", 'coluna "day" não existe', { position: String(P + 17) }), q, P);
+  assert.match(m, /^Provável sintaxe de outro banco: DATEDIFF\/DATEADD .*\. Coluna inexistente/);
+  assert.match(m, /perto de "day, now\(\), now\(\)\)"/);
+  // A interface (dialectHints) reconhece a mensagem como provável erro de dialeto.
+  assert.match(m, /Sintaxe de outro banco:/i);
+  // Sem sintaxe de outro banco, 42703 continua começando por "Coluna inexistente".
+  assert.match(pgFriendly(erro("42703", 'coluna "nome_x" não existe'), "SELECT nome_x FROM clientes"), /^Coluna inexistente/);
 });
 
 test("outras dicas de dialeto: CONTAINING, crases, IFNULL", () => {
