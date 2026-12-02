@@ -1,0 +1,1266 @@
+SET
+=== S01 Quantos clientes ativos existem?
+ total 
+-------
+   384
+(1 linha)
+
+=== S02 Quantos clientes existem em cada estado (UF)?
+ uf | total 
+----+-------
+ GO |    40
+ MG |    40
+ PE |    40
+ PR |    40
+ RJ |    40
+ RS |    80
+ SC |    40
+ SP |    80
+(8 linhas)
+
+=== S03 Liste o nome e o preço de venda dos produtos inativos.
+              nome               | preco_venda 
+---------------------------------+-------------
+ Cabo Rede Cat6 Modelo 172       |      820.98
+ Cadeira Ergonomica Modelo 183   |       85.15
+ Detergente Neutro 5L Modelo 177 |      132.53
+ Disjuntor DIN Modelo 178        |      639.73
+ Luminaria LED Modelo 171        |      983.05
+ Luva Nitrilica Modelo 176       |      844.69
+ Mesa Escritorio Modelo 175      |      379.26
+ Monitor LED 24 Modelo 182       |      165.89
+ Mouse Optico Modelo 180         |      364.73
+ Nobreak 1200VA Modelo 173       |     1408.14
+ Papel A4 Resma Modelo 174       |       95.02
+ Roteador Dual Band Modelo 184   |      427.80
+ Switch 24 Portas Modelo 185     |       33.69
+ Teclado Mecanico Modelo 181     |     1166.48
+ Valvula Esfera Modelo 179       |      885.43
+(15 linhas)
+
+=== S04 Quais fornecedores ficam em SP?
+               razao_social                
+-------------------------------------------
+ Industria e Distribuidora Alfa S/A 10
+ Industria e Distribuidora Alfa S/A 20
+ Industria e Distribuidora Alfa S/A 30
+ Industria e Distribuidora Alfa S/A 40
+ Industria e Distribuidora Alfa S/A 50
+ Industria e Distribuidora Beta S/A 1
+ Industria e Distribuidora Beta S/A 11
+ Industria e Distribuidora Beta S/A 21
+ Industria e Distribuidora Beta S/A 31
+ Industria e Distribuidora Beta S/A 41
+ Industria e Distribuidora Brasil S/A 17
+ Industria e Distribuidora Brasil S/A 27
+ Industria e Distribuidora Brasil S/A 37
+ Industria e Distribuidora Brasil S/A 47
+ Industria e Distribuidora Brasil S/A 7
+ Industria e Distribuidora Nacional S/A 16
+ Industria e Distribuidora Nacional S/A 26
+ Industria e Distribuidora Nacional S/A 36
+ Industria e Distribuidora Nacional S/A 46
+ Industria e Distribuidora Nacional S/A 6
+(20 linhas)
+
+=== S05 Quantos pedidos de venda foram cancelados?
+ total 
+-------
+   296
+(1 linha)
+
+=== S06 Quantos vendedores ativos a empresa tem?
+ total 
+-------
+    14
+(1 linha)
+
+=== S07 Liste os produtos com preço de venda acima de 500 reais.
+              nome               | preco_venda 
+---------------------------------+-------------
+ Cabo Rede Cat6 Modelo 112       |      652.33
+ Cabo Rede Cat6 Modelo 12        |      798.55
+ Cabo Rede Cat6 Modelo 132       |     1078.87
+ Cabo Rede Cat6 Modelo 152       |     1054.38
+ Cabo Rede Cat6 Modelo 172       |      820.98
+ Cabo Rede Cat6 Modelo 192       |      531.13
+ Cabo Rede Cat6 Modelo 32        |     1332.80
+ Cabo Rede Cat6 Modelo 52        |     1027.96
+ Cabo Rede Cat6 Modelo 72        |      847.92
+ Cadeira Ergonomica Modelo 103   |     1183.53
+ Cadeira Ergonomica Modelo 123   |     1190.74
+ Cadeira Ergonomica Modelo 143   |      863.42
+ Cadeira Ergonomica Modelo 163   |      832.99
+ Cadeira Ergonomica Modelo 3     |      634.31
+ Cadeira Ergonomica Modelo 43    |     1248.32
+ Cadeira Ergonomica Modelo 83    |      842.57
+ Caixa Papelao Modelo 10         |     1053.08
+ Caixa Papelao Modelo 110        |     1018.82
+ Caixa Papelao Modelo 190        |      787.64
+ Caixa Papelao Modelo 30         |     1334.56
+ Caixa Papelao Modelo 50         |     1099.30
+ Caixa Papelao Modelo 90         |      910.66
+ Capacete Seguranca Modelo 109   |      806.29
+ Capacete Seguranca Modelo 129   |     1396.91
+ Capacete Seguranca Modelo 149   |     1053.08
+ Capacete Seguranca Modelo 189   |      840.41
+ Capacete Seguranca Modelo 29    |      724.10
+ Capacete Seguranca Modelo 49    |     1144.54
+ Capacete Seguranca Modelo 69    |     1247.96
+ Capacete Seguranca Modelo 89    |     1050.22
+ Capacete Seguranca Modelo 9     |     1103.10
+ Detergente Neutro 5L Modelo 157 |      775.69
+ Detergente Neutro 5L Modelo 17  |      788.93
+ Detergente Neutro 5L Modelo 197 |      681.73
+ Detergente Neutro 5L Modelo 37  |     1312.43
+ Detergente Neutro 5L Modelo 57  |      659.91
+ Detergente Neutro 5L Modelo 77  |     1185.06
+ Disjuntor DIN Modelo 138        |      878.67
+ Disjuntor DIN Modelo 158        |      573.49
+ Disjuntor DIN Modelo 178        |      639.73
+ Disjuntor DIN Modelo 198        |      877.67
+ Disjuntor DIN Modelo 58         |     1389.91
+ Disjuntor DIN Modelo 78         |     1285.06
+ Furadeira Impacto Modelo 108    |      951.59
+ Furadeira Impacto Modelo 128    |      898.41
+ Furadeira Impacto Modelo 148    |      674.68
+ Furadeira Impacto Modelo 188    |      916.60
+ Furadeira Impacto Modelo 48     |     1036.72
+ Furadeira Impacto Modelo 88     |      716.18
+ Impressora Termica Modelo 127   |      546.36
+ Impressora Termica Modelo 147   |      920.85
+ Impressora Termica Modelo 167   |     1177.13
+ Impressora Termica Modelo 187   |      655.30
+ Impressora Termica Modelo 47    |      637.73
+ Impressora Termica Modelo 67    |     1170.29
+ Impressora Termica Modelo 87    |     1051.69
+ Leitor Codigo Barras Modelo 106 |      530.31
+ Leitor Codigo Barras Modelo 126 |     1336.41
+ Leitor Codigo Barras Modelo 146 |      976.53
+ Leitor Codigo Barras Modelo 186 |      815.52
+ Leitor Codigo Barras Modelo 26  |      939.56
+ Leitor Codigo Barras Modelo 66  |     1144.16
+ Leitor Codigo Barras Modelo 86  |     1089.58
+ Luminaria LED Modelo 111        |      796.38
+ Luminaria LED Modelo 131        |     1038.10
+ Luminaria LED Modelo 151        |      938.65
+ Luminaria LED Modelo 171        |      983.05
+ Luminaria LED Modelo 191        |     1093.74
+ Luminaria LED Modelo 31         |      556.45
+ Luminaria LED Modelo 51         |     1141.80
+ Luminaria LED Modelo 91         |     1081.70
+ Luva Nitrilica Modelo 116       |      768.25
+ Luva Nitrilica Modelo 156       |     1240.31
+ Luva Nitrilica Modelo 16        |      843.05
+ Luva Nitrilica Modelo 176       |      844.69
+ Luva Nitrilica Modelo 196       |     1127.89
+ Luva Nitrilica Modelo 36        |      948.53
+ Luva Nitrilica Modelo 56        |      713.08
+ Luva Nitrilica Modelo 76        |     1456.41
+ Luva Nitrilica Modelo 96        |     1120.81
+ Mesa Escritorio Modelo 15       |      643.96
+ Mesa Escritorio Modelo 75       |     1289.25
+ Mesa Escritorio Modelo 95       |     1017.13
+ Monitor LED 24 Modelo 142       |      757.18
+ Monitor LED 24 Modelo 162       |     1075.13
+ Monitor LED 24 Modelo 2         |      652.01
+ Monitor LED 24 Modelo 22        |     1087.08
+ Monitor LED 24 Modelo 42        |      855.72
+ Monitor LED 24 Modelo 82        |      947.98
+ Mouse Optico Modelo 100         |     1274.66
+ Mouse Optico Modelo 120         |      995.72
+ Mouse Optico Modelo 140         |     1095.35
+ Mouse Optico Modelo 160         |     1178.80
+ Mouse Optico Modelo 20          |      994.96
+ Mouse Optico Modelo 200         |      535.97
+ Mouse Optico Modelo 60          |     1479.12
+ Mouse Optico Modelo 80          |      557.19
+ Nobreak 1200VA Modelo 13        |      551.40
+ Nobreak 1200VA Modelo 153       |      662.11
+ Nobreak 1200VA Modelo 173       |     1408.14
+ Nobreak 1200VA Modelo 193       |      668.89
+ Nobreak 1200VA Modelo 73        |      807.48
+ Nobreak 1200VA Modelo 93        |      816.95
+ Papel A4 Resma Modelo 134       |      850.13
+ Papel A4 Resma Modelo 14        |     1147.99
+ Papel A4 Resma Modelo 154       |     1138.54
+ Papel A4 Resma Modelo 194       |      834.79
+ Papel A4 Resma Modelo 34        |     1277.85
+ Papel A4 Resma Modelo 54        |      738.39
+ Papel A4 Resma Modelo 94        |      981.63
+ Roteador Dual Band Modelo 124   |     1100.70
+ Roteador Dual Band Modelo 24    |      719.63
+ Roteador Dual Band Modelo 44    |     1198.93
+ Roteador Dual Band Modelo 84    |      967.45
+ Switch 24 Portas Modelo 105     |     1075.56
+ Switch 24 Portas Modelo 125     |      793.67
+ Switch 24 Portas Modelo 145     |      924.22
+ Switch 24 Portas Modelo 165     |     1044.82
+ Switch 24 Portas Modelo 25      |     1133.90
+ Switch 24 Portas Modelo 45      |     1334.16
+ Switch 24 Portas Modelo 5       |      783.80
+ Switch 24 Portas Modelo 65      |      983.05
+ Teclado Mecanico Modelo 101     |     1017.71
+ Teclado Mecanico Modelo 121     |      776.98
+ Teclado Mecanico Modelo 141     |     1198.31
+ Teclado Mecanico Modelo 161     |      761.09
+ Teclado Mecanico Modelo 181     |     1166.48
+ Teclado Mecanico Modelo 21      |      599.46
+ Teclado Mecanico Modelo 41      |     1068.24
+ Teclado Mecanico Modelo 61      |      707.98
+ Teclado Mecanico Modelo 81      |     1063.33
+ Valvula Esfera Modelo 119       |     1288.27
+ Valvula Esfera Modelo 179       |      885.43
+(133 linhas)
+
+=== S08 Quantas notas fiscais autorizadas foram emitidas em 2025?
+ total 
+-------
+  1135
+(1 linha)
+
+=== S09 Qual o valor total das contas a pagar com situação em aberto?
+   total   
+-----------
+ 658968.23
+(1 linha)
+
+=== S10 Quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?
+           nome            
+---------------------------
+ Boleto Parcelado 30/60
+ Boleto Parcelado 30/60/90
+ Cartao Corporativo
+(3 linhas)
+
+=== I01 Quantos produtos ativos existem em cada categoria?
+            categoria            | total 
+---------------------------------+-------
+ Automacao Comercial             |    17
+ Eletrica e Iluminacao           |    17
+ Embalagens e Descartaveis       |    16
+ Equipamentos de Seguranca (EPI) |    16
+ Ferramentas Eletricas           |    16
+ Hidraulica Industrial           |    17
+ Informatica e Perifericos       |    18
+ Limpeza Profissional            |    16
+ Material de Escritorio          |    18
+ Moveis Corporativos             |    17
+ Redes e Conectividade           |    17
+(11 linhas)
+
+=== I02 Quantos funcionários ativos há em cada departamento?
+        departamento        | total 
+----------------------------+-------
+ Comercial e Vendas         |    14
+ Compras e Suprimentos      |     6
+ Diretoria Administrativa   |     1
+ Faturamento Fiscal         |     3
+ Financeiro e Contabilidade |     5
+ Logistica e Estoque        |     5
+ Recursos Humanos           |     2
+ Tecnologia da Informacao   |     2
+(8 linhas)
+
+=== I03 Quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?
+      forma_pagamento      | pedidos 
+---------------------------+---------
+ Boleto Bancario 30 Dias   |     180
+ Boleto Parcelado 30/60    |     222
+ Boleto Parcelado 30/60/90 |     197
+ Cartao Corporativo        |     201
+ PIX a Vista               |     207
+ Transferencia TED         |     230
+(6 linhas)
+
+=== I04 Liste os 10 clientes com maior limite de crédito, com cidade e UF.
+      nome_razao_social      |     cidade     | uf | limite_credito 
+-----------------------------+----------------+----+----------------
+ Comercial Central Ltda 102  | Curitiba       | PR |       49918.42
+ Cliente Pessoa Fisica 180   | Porto Alegre   | RS |       49874.53
+ Cliente Pessoa Fisica 90    | Porto Alegre   | RS |       49869.65
+ Comercial Norte Ltda 111    | Caxias do Sul  | RS |       49828.30
+ Comercial Uniao Ltda 343    | Florianopolis  | SC |       49787.61
+ Comercial Horizonte Ltda 76 | Belo Horizonte | MG |       49777.92
+ Comercial Moderna Ltda 277  | Rio de Janeiro | RJ |       49737.55
+ Comercial Uniao Ltda 393    | Florianopolis  | SC |       49704.52
+ Comercial Global Ltda 29    | Recife         | PE |       49693.56
+ Comercial Uniao Ltda 253    | Florianopolis  | SC |       49682.24
+(10 linhas)
+
+=== I05 Qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?
+ mes | faturamento 
+-----+-------------
+   1 |   994093.03
+   2 |  1179445.74
+   3 |  1027662.78
+   4 |  1098850.71
+   5 |  1285879.24
+   6 |  1314191.01
+   7 |   983383.38
+   8 |  1196129.77
+   9 |   897211.24
+  10 |  1264435.20
+  11 |  3353864.18
+  12 |  3248728.82
+(12 linhas)
+
+=== I06 Quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?
+      vendedor       | pedidos 
+---------------------+---------
+ Bruno Santos 1      |     124
+ Carlos Oliveira 2   |     108
+ Daniela Souza 3     |      97
+ Gabriel Alves 6     |      89
+ Juliana Gomes 9     |      86
+ Eduardo Rodrigues 4 |      84
+ Lucas Silva 10      |      84
+ Mariana Santos 11   |      84
+ Helena Pereira 7    |      83
+ Olivia Souza 13     |      83
+ Renata Ferreira 15  |      82
+ Fernanda Ferreira 5 |      79
+ Igor Lima 8         |      78
+ Nicolas Oliveira 12 |      76
+(14 linhas)
+
+=== I07 Quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?
+      nome_razao_social       | total_vencido 
+------------------------------+---------------
+ Comercial Alianca Ltda 44    |     124852.99
+ Comercial Norte Ltda 1       |     104798.65
+ Comercial Moderna Ltda 217   |     102348.08
+ Comercial Uniao Ltda 93      |     100008.52
+ Comercial Horizonte Ltda 106 |      95072.29
+ Comercial Central Ltda 32    |      89765.79
+ Comercial Alianca Ltda 4     |      84244.63
+ Comercial Ideal Ltda 8       |      81204.23
+ Cliente Pessoa Fisica 25     |      76415.21
+ Comercial Moderna Ltda 47    |      75880.22
+ Cliente Pessoa Fisica 10     |      72225.79
+ Comercial Norte Ltda 191     |      70829.52
+ Comercial Horizonte Ltda 6   |      67639.27
+ Comercial Uniao Ltda 73      |      64445.24
+ Comercial Uniao Ltda 253     |      63537.52
+ Comercial Moderna Ltda 267   |      63512.97
+ Comercial Norte Ltda 11      |      63223.81
+ Comercial Horizonte Ltda 226 |      62505.38
+ Comercial Alianca Ltda 344   |      61863.24
+ Comercial Ideal Ltda 98      |      60445.66
+ Comercial Alianca Ltda 94    |      57533.23
+ Comercial Uniao Ltda 3       |      57159.13
+ Comercial Alianca Ltda 174   |      54708.11
+ Comercial Horizonte Ltda 76  |      54595.70
+ Comercial Ideal Ltda 28      |      54350.65
+ Comercial Alianca Ltda 164   |      54336.83
+ Comercial Global Ltda 259    |      54147.71
+ Comercial Moderna Ltda 17    |      50667.69
+ Comercial Uniao Ltda 13      |      50436.27
+ Comercial Horizonte Ltda 276 |      50275.73
+ Comercial Alianca Ltda 264   |      50035.07
+ Comercial Ideal Ltda 198     |      49794.72
+ Cliente Pessoa Fisica 90     |      49393.62
+ Cliente Pessoa Fisica 30     |      49057.31
+ Comercial Alianca Ltda 154   |      47482.71
+ Comercial Central Ltda 82    |      47400.83
+ Comercial Horizonte Ltda 346 |      47260.64
+ Cliente Pessoa Fisica 310    |      47105.20
+ Comercial Horizonte Ltda 136 |      46705.90
+ Cliente Pessoa Fisica 280    |      46185.02
+ Comercial Central Ltda 282   |      46024.20
+ Comercial Uniao Ltda 243     |      45651.66
+ Cliente Pessoa Fisica 355    |      45625.91
+ Comercial Central Ltda 182   |      43937.17
+ Comercial Moderna Ltda 347   |      43649.31
+ Comercial Alianca Ltda 14    |      43532.28
+ Comercial Uniao Ltda 53      |      43304.78
+ Comercial Central Ltda 302   |      42314.83
+ Comercial Horizonte Ltda 286 |      42264.79
+ Comercial Global Ltda 189    |      41980.75
+ Cliente Pessoa Fisica 170    |      41549.90
+ Comercial Horizonte Ltda 26  |      41205.26
+ Comercial Moderna Ltda 107   |      40723.04
+ Comercial Ideal Ltda 108     |      40367.58
+ Comercial Global Ltda 19     |      40269.29
+ Comercial Central Ltda 122   |      40098.19
+ Cliente Pessoa Fisica 35     |      39909.61
+ Comercial Uniao Ltda 113     |      39745.11
+ Comercial Global Ltda 9      |      39739.89
+ Comercial Horizonte Ltda 326 |      39474.02
+ Comercial Moderna Ltda 27    |      38448.92
+ Cliente Pessoa Fisica 140    |      38191.87
+ Cliente Pessoa Fisica 135    |      38054.20
+ Comercial Uniao Ltda 23      |      38005.72
+ Comercial Central Ltda 2     |      37873.32
+ Comercial Global Ltda 29     |      37605.52
+ Comercial Ideal Ltda 358     |      37434.88
+ Comercial Global Ltda 119    |      37425.77
+ Comercial Uniao Ltda 343     |      37226.53
+ Cliente Pessoa Fisica 155    |      37155.78
+ Comercial Norte Ltda 81      |      37155.01
+ Comercial Horizonte Ltda 176 |      37120.53
+ Comercial Horizonte Ltda 336 |      37102.44
+ Cliente Pessoa Fisica 70     |      36731.69
+ Comercial Norte Ltda 311     |      36446.23
+ Cliente Pessoa Fisica 165    |      36427.82
+ Comercial Moderna Ltda 117   |      36001.49
+ Comercial Norte Ltda 101     |      35916.42
+ Comercial Moderna Ltda 177   |      35654.68
+ Comercial Ideal Ltda 18      |      35606.27
+ Cliente Pessoa Fisica 230    |      35164.19
+ Comercial Global Ltda 279    |      35100.60
+ Comercial Central Ltda 142   |      35013.84
+ Comercial Global Ltda 99     |      33780.42
+ Comercial Uniao Ltda 123     |      33707.06
+ Comercial Uniao Ltda 33      |      33535.87
+ Comercial Ideal Ltda 278     |      33498.38
+ Comercial Ideal Ltda 138     |      33306.47
+ Comercial Horizonte Ltda 266 |      33222.52
+ Cliente Pessoa Fisica 100    |      32416.54
+ Cliente Pessoa Fisica 350    |      32406.14
+ Comercial Global Ltda 269    |      32243.52
+ Comercial Horizonte Ltda 216 |      32223.74
+ Cliente Pessoa Fisica 20     |      32119.81
+ Comercial Moderna Ltda 297   |      31992.99
+ Cliente Pessoa Fisica 290    |      31892.01
+ Comercial Alianca Ltda 24    |      31743.64
+ Comercial Ideal Ltda 168     |      31652.30
+ Cliente Pessoa Fisica 300    |      31503.79
+ Comercial Moderna Ltda 37    |      31398.44
+ Comercial Uniao Ltda 43      |      31278.85
+ Comercial Ideal Ltda 88      |      31050.96
+ Comercial Global Ltda 49     |      30731.19
+ Comercial Central Ltda 242   |      30716.77
+ Comercial Norte Ltda 51      |      30612.41
+ Comercial Global Ltda 159    |      30323.79
+ Comercial Global Ltda 309    |      30018.64
+ Comercial Global Ltda 229    |      29971.69
+ Comercial Uniao Ltda 203     |      29861.20
+ Cliente Pessoa Fisica 130    |      29790.27
+ Comercial Global Ltda 69     |      29620.32
+ Comercial Ideal Ltda 238     |      29443.28
+ Comercial Horizonte Ltda 116 |      29222.89
+ Comercial Moderna Ltda 187   |      29128.58
+ Comercial Norte Ltda 71      |      29117.00
+ Comercial Horizonte Ltda 296 |      28749.83
+ Cliente Pessoa Fisica 80     |      28189.56
+ Cliente Pessoa Fisica 150    |      28150.02
+ Comercial Global Ltda 149    |      28081.42
+ Comercial Central Ltda 222   |      27975.06
+ Cliente Pessoa Fisica 40     |      27974.78
+ Comercial Horizonte Ltda 206 |      27935.72
+ Cliente Pessoa Fisica 340    |      27899.15
+ Cliente Pessoa Fisica 5      |      27587.18
+ Comercial Central Ltda 262   |      27341.72
+ Comercial Moderna Ltda 277   |      26876.63
+ Comercial Alianca Ltda 134   |      26493.51
+ Comercial Uniao Ltda 163     |      26469.31
+ Comercial Moderna Ltda 137   |      26175.66
+ Comercial Horizonte Ltda 86  |      26155.61
+ Comercial Moderna Ltda 167   |      26114.99
+ Comercial Uniao Ltda 193     |      25997.70
+ Comercial Uniao Ltda 273     |      25975.47
+ Cliente Pessoa Fisica 195    |      25888.55
+ Comercial Global Ltda 129    |      25714.70
+ Cliente Pessoa Fisica 50     |      25692.05
+ Comercial Alianca Ltda 254   |      25556.35
+ Comercial Norte Ltda 141     |      24908.88
+ Comercial Global Ltda 39     |      24589.00
+ Cliente Pessoa Fisica 360    |      24179.75
+ Comercial Horizonte Ltda 306 |      23885.43
+ Cliente Pessoa Fisica 205    |      23880.71
+ Comercial Global Ltda 109    |      23493.72
+ Cliente Pessoa Fisica 75     |      23160.83
+ Cliente Pessoa Fisica 200    |      22691.69
+ Cliente Pessoa Fisica 345    |      22237.20
+ Comercial Uniao Ltda 213     |      21811.64
+ Comercial Ideal Ltda 338     |      21590.76
+ Comercial Central Ltda 132   |      21566.29
+ Comercial Ideal Ltda 78      |      21550.46
+ Comercial Horizonte Ltda 166 |      20997.89
+ Cliente Pessoa Fisica 85     |      20955.11
+ Comercial Moderna Ltda 157   |      20911.48
+ Cliente Pessoa Fisica 15     |      20737.33
+ Comercial Central Ltda 232   |      20474.42
+ Comercial Central Ltda 112   |      20260.40
+ Comercial Alianca Ltda 104   |      19994.28
+ Comercial Global Ltda 329    |      19922.66
+ Comercial Central Ltda 322   |      19626.98
+ Comercial Moderna Ltda 237   |      19462.77
+ Comercial Central Ltda 92    |      18954.10
+ Comercial Alianca Ltda 54    |      18809.68
+ Comercial Ideal Ltda 118     |      18627.77
+ Comercial Global Ltda 89     |      18242.77
+ Comercial Moderna Ltda 87    |      18181.38
+ Comercial Alianca Ltda 274   |      18147.76
+ Comercial Central Ltda 252   |      17836.90
+ Cliente Pessoa Fisica 265    |      17656.43
+ Comercial Norte Ltda 131     |      17478.48
+ Comercial Moderna Ltda 257   |      17369.12
+ Comercial Uniao Ltda 223     |      17061.96
+ Comercial Alianca Ltda 354   |      16982.33
+ Cliente Pessoa Fisica 180    |      16806.12
+ Comercial Ideal Ltda 268     |      16624.46
+ Comercial Horizonte Ltda 186 |      16585.52
+ Cliente Pessoa Fisica 260    |      16392.63
+ Cliente Pessoa Fisica 315    |      16252.40
+ Comercial Moderna Ltda 207   |      16144.96
+ Comercial Alianca Ltda 314   |      16057.94
+ Comercial Norte Ltda 21      |      16011.67
+ Cliente Pessoa Fisica 105    |      15957.68
+ Comercial Moderna Ltda 197   |      15763.25
+ Comercial Global Ltda 59     |      15677.64
+ Cliente Pessoa Fisica 220    |      15662.44
+ Comercial Alianca Ltda 124   |      15628.52
+ Comercial Uniao Ltda 313     |      15387.50
+ Comercial Ideal Ltda 68      |      15329.80
+ Comercial Alianca Ltda 84    |      15309.56
+ Comercial Global Ltda 139    |      15218.94
+ Comercial Norte Ltda 41      |      14857.89
+ Cliente Pessoa Fisica 110    |      14702.58
+ Comercial Ideal Ltda 258     |      14553.39
+ Comercial Alianca Ltda 34    |      14292.14
+ Comercial Uniao Ltda 293     |      14113.03
+ Comercial Norte Ltda 181     |      14058.76
+ Comercial Alianca Ltda 64    |      13926.50
+ Comercial Ideal Ltda 288     |      13557.05
+ Comercial Ideal Ltda 128     |      13555.98
+ Comercial Central Ltda 102   |      13519.05
+ Comercial Norte Ltda 231     |      13449.72
+ Comercial Norte Ltda 31      |      13431.18
+ Comercial Horizonte Ltda 156 |      13420.88
+ Comercial Norte Ltda 121     |      13270.30
+ Comercial Ideal Ltda 248     |      13073.60
+ Comercial Central Ltda 42    |      12601.79
+ Comercial Moderna Ltda 317   |      12562.42
+ Comercial Moderna Ltda 7     |      12555.15
+ Comercial Moderna Ltda 77    |      12503.57
+ Comercial Moderna Ltda 307   |      12446.21
+ Cliente Pessoa Fisica 320    |      12414.72
+ Cliente Pessoa Fisica 55     |      11971.80
+ Comercial Ideal Ltda 178     |      11889.72
+ Comercial Central Ltda 12    |      11712.16
+ Cliente Pessoa Fisica 255    |      11688.96
+ Comercial Moderna Ltda 227   |      11431.40
+ Comercial Central Ltda 162   |      11257.11
+ Comercial Alianca Ltda 184   |      11108.09
+ Comercial Horizonte Ltda 16  |      10979.19
+ Comercial Horizonte Ltda 356 |      10947.47
+ Comercial Norte Ltda 281     |      10685.08
+ Cliente Pessoa Fisica 115    |      10657.36
+ Comercial Horizonte Ltda 46  |      10609.20
+ Comercial Norte Ltda 111     |      10604.60
+ Comercial Horizonte Ltda 56  |      10604.54
+ Comercial Norte Ltda 151     |      10359.77
+ Cliente Pessoa Fisica 250    |      10158.21
+ Comercial Uniao Ltda 353     |      10071.76
+ Comercial Uniao Ltda 233     |       9831.49
+ Comercial Norte Ltda 201     |       9750.18
+ Cliente Pessoa Fisica 330    |       9724.47
+ Comercial Ideal Ltda 58      |       9718.00
+ Cliente Pessoa Fisica 60     |       9663.06
+ Comercial Horizonte Ltda 126 |       9657.36
+ Cliente Pessoa Fisica 245    |       9436.46
+ Comercial Global Ltda 169    |       9120.18
+ Comercial Moderna Ltda 127   |       9092.89
+ Cliente Pessoa Fisica 275    |       8829.45
+ Comercial Moderna Ltda 57    |       8635.56
+ Comercial Uniao Ltda 153     |       8580.94
+ Comercial Central Ltda 352   |       8569.24
+ Comercial Central Ltda 212   |       8394.60
+ Cliente Pessoa Fisica 225    |       8267.16
+ Comercial Norte Ltda 251     |       7938.20
+ Comercial Norte Ltda 161     |       7835.31
+ Comercial Alianca Ltda 144   |       7661.09
+ Cliente Pessoa Fisica 325    |       7575.01
+ Comercial Norte Ltda 271     |       7482.72
+ Comercial Alianca Ltda 114   |       7461.62
+ Comercial Horizonte Ltda 96  |       7333.30
+ Cliente Pessoa Fisica 215    |       7114.55
+ Comercial Global Ltda 179    |       7113.82
+ Comercial Central Ltda 52    |       6847.70
+ Comercial Norte Ltda 211     |       6738.45
+ Comercial Norte Ltda 91      |       6654.96
+ Comercial Central Ltda 292   |       6463.72
+ Comercial Uniao Ltda 283     |       6398.20
+ Comercial Global Ltda 359    |       5911.96
+ Comercial Norte Ltda 221     |       5862.63
+ Comercial Horizonte Ltda 236 |       5831.02
+ Cliente Pessoa Fisica 120    |       5798.52
+ Comercial Moderna Ltda 67    |       5736.70
+ Cliente Pessoa Fisica 125    |       5439.16
+ Comercial Moderna Ltda 247   |       5228.31
+ Comercial Global Ltda 249    |       5088.55
+ Comercial Global Ltda 299    |       4761.42
+ Comercial Norte Ltda 61      |       4750.02
+ Comercial Horizonte Ltda 66  |       4717.50
+ Comercial Ideal Ltda 298     |       4635.64
+ Cliente Pessoa Fisica 65     |       4610.37
+ Comercial Moderna Ltda 357   |       4341.36
+ Comercial Central Ltda 62    |       4291.02
+ Comercial Horizonte Ltda 146 |       4221.16
+ Cliente Pessoa Fisica 95     |       4179.10
+ Comercial Central Ltda 172   |       4078.63
+ Comercial Ideal Ltda 218     |       4009.23
+ Comercial Norte Ltda 291     |       3976.82
+ Comercial Central Ltda 202   |       3957.97
+ Comercial Alianca Ltda 204   |       3908.13
+ Comercial Ideal Ltda 48      |       3904.14
+ Cliente Pessoa Fisica 45     |       3801.80
+ Comercial Moderna Ltda 147   |       3781.48
+ Comercial Ideal Ltda 208     |       3768.24
+ Comercial Uniao Ltda 63      |       3715.36
+ Comercial Norte Ltda 171     |       3678.24
+ Comercial Uniao Ltda 103     |       3642.47
+ Comercial Norte Ltda 331     |       3631.96
+ Cliente Pessoa Fisica 335    |       3214.44
+ Cliente Pessoa Fisica 185    |       3205.29
+ Comercial Ideal Ltda 38      |       2948.42
+ Cliente Pessoa Fisica 270    |       2743.79
+ Comercial Alianca Ltda 324   |       2636.65
+ Comercial Ideal Ltda 308     |       2623.70
+ Comercial Horizonte Ltda 36  |       2421.74
+ Cliente Pessoa Fisica 235    |       2215.17
+ Comercial Alianca Ltda 304   |       2048.67
+ Comercial Uniao Ltda 173     |       1755.05
+ Comercial Global Ltda 209    |       1570.86
+ Comercial Ideal Ltda 228     |       1467.47
+ Comercial Norte Ltda 341     |       1333.53
+ Comercial Alianca Ltda 334   |       1298.26
+ Comercial Alianca Ltda 74    |       1069.50
+ Comercial Global Ltda 219    |        951.59
+ Comercial Alianca Ltda 224   |        949.37
+ Comercial Global Ltda 79     |        341.87
+ Comercial Norte Ltda 351     |        325.39
+ Comercial Uniao Ltda 83      |        300.80
+ Comercial Alianca Ltda 244   |        139.47
+(307 linhas)
+
+=== I08 Qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?
+ media_dias 
+------------
+       5.48
+(1 linha)
+
+=== I09 Quantas unidades de cada produto entraram no estoque por compras em 2025?
+              nome               | quantidade_entrada 
+---------------------------------+--------------------
+ Cabo Rede Cat6 Modelo 112       |            343.000
+ Cabo Rede Cat6 Modelo 12        |             63.000
+ Cabo Rede Cat6 Modelo 152       |            135.000
+ Cabo Rede Cat6 Modelo 172       |            146.000
+ Cabo Rede Cat6 Modelo 192       |            111.000
+ Cabo Rede Cat6 Modelo 32        |             46.000
+ Cabo Rede Cat6 Modelo 72        |             48.000
+ Cabo Rede Cat6 Modelo 92        |            145.000
+ Cadeira Ergonomica Modelo 103   |             33.000
+ Cadeira Ergonomica Modelo 123   |            131.000
+ Cadeira Ergonomica Modelo 143   |            155.000
+ Cadeira Ergonomica Modelo 163   |             58.000
+ Cadeira Ergonomica Modelo 183   |             79.000
+ Cadeira Ergonomica Modelo 23    |            199.000
+ Cadeira Ergonomica Modelo 3     |            262.000
+ Cadeira Ergonomica Modelo 43    |            238.000
+ Cadeira Ergonomica Modelo 63    |             89.000
+ Cadeira Ergonomica Modelo 83    |            102.000
+ Caixa Papelao Modelo 10         |             18.000
+ Caixa Papelao Modelo 110        |            264.000
+ Caixa Papelao Modelo 130        |            171.000
+ Caixa Papelao Modelo 150        |             71.000
+ Caixa Papelao Modelo 170        |             79.000
+ Caixa Papelao Modelo 190        |             84.000
+ Caixa Papelao Modelo 30         |            198.000
+ Caixa Papelao Modelo 50         |            158.000
+ Caixa Papelao Modelo 70         |            176.000
+ Caixa Papelao Modelo 90         |            189.000
+ Capacete Seguranca Modelo 109   |            305.000
+ Capacete Seguranca Modelo 129   |             45.000
+ Capacete Seguranca Modelo 149   |            124.000
+ Capacete Seguranca Modelo 169   |            433.000
+ Capacete Seguranca Modelo 29    |             85.000
+ Capacete Seguranca Modelo 49    |            183.000
+ Capacete Seguranca Modelo 69    |            114.000
+ Capacete Seguranca Modelo 89    |            179.000
+ Capacete Seguranca Modelo 9     |             82.000
+ Detergente Neutro 5L Modelo 117 |             61.000
+ Detergente Neutro 5L Modelo 137 |            199.000
+ Detergente Neutro 5L Modelo 157 |            122.000
+ Detergente Neutro 5L Modelo 17  |             53.000
+ Detergente Neutro 5L Modelo 177 |             84.000
+ Detergente Neutro 5L Modelo 37  |             33.000
+ Detergente Neutro 5L Modelo 57  |            386.000
+ Detergente Neutro 5L Modelo 77  |            149.000
+ Detergente Neutro 5L Modelo 97  |             20.000
+ Disjuntor DIN Modelo 118        |            132.000
+ Disjuntor DIN Modelo 138        |             72.000
+ Disjuntor DIN Modelo 178        |             81.000
+ Disjuntor DIN Modelo 18         |             20.000
+ Disjuntor DIN Modelo 38         |             55.000
+ Disjuntor DIN Modelo 58         |             79.000
+ Disjuntor DIN Modelo 78         |            217.000
+ Disjuntor DIN Modelo 98         |             56.000
+ Furadeira Impacto Modelo 108    |            108.000
+ Furadeira Impacto Modelo 128    |            158.000
+ Furadeira Impacto Modelo 148    |             55.000
+ Furadeira Impacto Modelo 168    |             47.000
+ Furadeira Impacto Modelo 188    |            169.000
+ Furadeira Impacto Modelo 28     |            122.000
+ Furadeira Impacto Modelo 48     |            102.000
+ Furadeira Impacto Modelo 68     |             20.000
+ Furadeira Impacto Modelo 8      |             20.000
+ Furadeira Impacto Modelo 88     |             46.000
+ Impressora Termica Modelo 107   |            299.000
+ Impressora Termica Modelo 127   |            164.000
+ Impressora Termica Modelo 147   |            174.000
+ Impressora Termica Modelo 167   |            104.000
+ Impressora Termica Modelo 187   |            206.000
+ Impressora Termica Modelo 47    |            121.000
+ Impressora Termica Modelo 67    |            159.000
+ Impressora Termica Modelo 7     |            162.000
+ Leitor Codigo Barras Modelo 106 |            235.000
+ Leitor Codigo Barras Modelo 146 |            214.000
+ Leitor Codigo Barras Modelo 166 |            267.000
+ Leitor Codigo Barras Modelo 186 |             25.000
+ Leitor Codigo Barras Modelo 26  |            175.000
+ Leitor Codigo Barras Modelo 46  |             68.000
+ Leitor Codigo Barras Modelo 6   |            188.000
+ Leitor Codigo Barras Modelo 66  |            241.000
+ Leitor Codigo Barras Modelo 86  |             85.000
+ Luminaria LED Modelo 11         |             86.000
+ Luminaria LED Modelo 111        |            203.000
+ Luminaria LED Modelo 131        |             18.000
+ Luminaria LED Modelo 151        |             54.000
+ Luminaria LED Modelo 171        |            136.000
+ Luminaria LED Modelo 191        |             48.000
+ Luminaria LED Modelo 31         |            190.000
+ Luminaria LED Modelo 51         |             16.000
+ Luminaria LED Modelo 91         |            208.000
+ Luva Nitrilica Modelo 116       |             24.000
+ Luva Nitrilica Modelo 156       |            294.000
+ Luva Nitrilica Modelo 16        |             12.000
+ Luva Nitrilica Modelo 176       |            140.000
+ Luva Nitrilica Modelo 36        |             98.000
+ Luva Nitrilica Modelo 56        |            137.000
+ Luva Nitrilica Modelo 76        |            123.000
+ Luva Nitrilica Modelo 96        |             92.000
+ Mesa Escritorio Modelo 115      |            196.000
+ Mesa Escritorio Modelo 135      |            140.000
+ Mesa Escritorio Modelo 15       |             98.000
+ Mesa Escritorio Modelo 155      |            153.000
+ Mesa Escritorio Modelo 175      |            221.000
+ Mesa Escritorio Modelo 195      |            185.000
+ Mesa Escritorio Modelo 35       |             68.000
+ Mesa Escritorio Modelo 55       |            161.000
+ Mesa Escritorio Modelo 75       |            253.000
+ Mesa Escritorio Modelo 95       |            103.000
+ Monitor LED 24 Modelo 102       |             62.000
+ Monitor LED 24 Modelo 122       |             54.000
+ Monitor LED 24 Modelo 142       |            131.000
+ Monitor LED 24 Modelo 162       |             82.000
+ Monitor LED 24 Modelo 182       |             86.000
+ Monitor LED 24 Modelo 2         |            110.000
+ Monitor LED 24 Modelo 42        |             89.000
+ Monitor LED 24 Modelo 62        |             43.000
+ Mouse Optico Modelo 100         |             55.000
+ Mouse Optico Modelo 120         |            190.000
+ Mouse Optico Modelo 160         |             55.000
+ Mouse Optico Modelo 180         |            126.000
+ Mouse Optico Modelo 20          |             77.000
+ Mouse Optico Modelo 40          |            118.000
+ Mouse Optico Modelo 60          |            135.000
+ Nobreak 1200VA Modelo 113       |            167.000
+ Nobreak 1200VA Modelo 13        |             79.000
+ Nobreak 1200VA Modelo 133       |             15.000
+ Nobreak 1200VA Modelo 153       |             83.000
+ Nobreak 1200VA Modelo 173       |             95.000
+ Nobreak 1200VA Modelo 193       |            338.000
+ Nobreak 1200VA Modelo 33        |            340.000
+ Nobreak 1200VA Modelo 73        |            276.000
+ Nobreak 1200VA Modelo 93        |             42.000
+ Papel A4 Resma Modelo 114       |             64.000
+ Papel A4 Resma Modelo 134       |            109.000
+ Papel A4 Resma Modelo 14        |            155.000
+ Papel A4 Resma Modelo 154       |             95.000
+ Papel A4 Resma Modelo 174       |            251.000
+ Papel A4 Resma Modelo 194       |            196.000
+ Papel A4 Resma Modelo 34        |            210.000
+ Papel A4 Resma Modelo 54        |            206.000
+ Papel A4 Resma Modelo 74        |             34.000
+ Papel A4 Resma Modelo 94        |             72.000
+ Roteador Dual Band Modelo 104   |             88.000
+ Roteador Dual Band Modelo 124   |             96.000
+ Roteador Dual Band Modelo 164   |             68.000
+ Roteador Dual Band Modelo 184   |            256.000
+ Roteador Dual Band Modelo 24    |            195.000
+ Roteador Dual Band Modelo 4     |             88.000
+ Roteador Dual Band Modelo 44    |             17.000
+ Roteador Dual Band Modelo 64    |            235.000
+ Roteador Dual Band Modelo 84    |            120.000
+ Switch 24 Portas Modelo 105     |            210.000
+ Switch 24 Portas Modelo 125     |            155.000
+ Switch 24 Portas Modelo 145     |            387.000
+ Switch 24 Portas Modelo 165     |            177.000
+ Switch 24 Portas Modelo 25      |             82.000
+ Switch 24 Portas Modelo 45      |            104.000
+ Switch 24 Portas Modelo 5       |            183.000
+ Switch 24 Portas Modelo 85      |            100.000
+ Teclado Mecanico Modelo 1       |             53.000
+ Teclado Mecanico Modelo 101     |            215.000
+ Teclado Mecanico Modelo 121     |             90.000
+ Teclado Mecanico Modelo 141     |             40.000
+ Teclado Mecanico Modelo 161     |             58.000
+ Teclado Mecanico Modelo 181     |            233.000
+ Teclado Mecanico Modelo 21      |            241.000
+ Teclado Mecanico Modelo 41      |             95.000
+ Teclado Mecanico Modelo 81      |             97.000
+ Valvula Esfera Modelo 119       |             75.000
+ Valvula Esfera Modelo 159       |            130.000
+ Valvula Esfera Modelo 179       |             64.000
+ Valvula Esfera Modelo 19        |            141.000
+ Valvula Esfera Modelo 39        |            195.000
+ Valvula Esfera Modelo 59        |             90.000
+ Valvula Esfera Modelo 79        |            248.000
+ Valvula Esfera Modelo 99        |            150.000
+(176 linhas)
+
+=== C01 Quais os 10 produtos com maior quantidade vendida em 2025, considerando pedidos faturados ou entregues?
+             nome             | quantidade_vendida 
+------------------------------+--------------------
+ Switch 24 Portas Modelo 65   |            252.000
+ Monitor LED 24 Modelo 82     |            239.000
+ Valvula Esfera Modelo 139    |            230.000
+ Cabo Rede Cat6 Modelo 92     |            226.000
+ Roteador Dual Band Modelo 24 |            215.000
+ Disjuntor DIN Modelo 118     |            210.000
+ Furadeira Impacto Modelo 88  |            207.000
+ Caixa Papelao Modelo 130     |            204.000
+ Monitor LED 24 Modelo 2      |            204.000
+ Luminaria LED Modelo 31      |            201.000
+(10 linhas)
+
+=== C02 Qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?
+            categoria            | valor_vendido 
+---------------------------------+---------------
+ Eletrica e Iluminacao           | 1869837.80000
+ Moveis Corporativos             | 1759355.58000
+ Limpeza Profissional            | 1732487.31000
+ Hidraulica Industrial           | 1684202.25000
+ Redes e Conectividade           | 1667979.49000
+ Ferramentas Eletricas           | 1639070.01000
+ Embalagens e Descartaveis       | 1587646.78000
+ Material de Escritorio          | 1548867.07000
+ Informatica e Perifericos       | 1534016.43000
+ Automacao Comercial             | 1492563.32000
+ Equipamentos de Seguranca (EPI) | 1327849.06000
+(11 linhas)
+
+=== C03 Quais clientes nunca fizeram um pedido de venda?
+      nome_razao_social       
+------------------------------
+ Cliente Pessoa Fisica 365
+ Cliente Pessoa Fisica 370
+ Cliente Pessoa Fisica 375
+ Cliente Pessoa Fisica 380
+ Cliente Pessoa Fisica 385
+ Cliente Pessoa Fisica 390
+ Cliente Pessoa Fisica 395
+ Cliente Pessoa Fisica 400
+ Comercial Alianca Ltda 364
+ Comercial Alianca Ltda 374
+ Comercial Alianca Ltda 384
+ Comercial Alianca Ltda 394
+ Comercial Central Ltda 362
+ Comercial Central Ltda 372
+ Comercial Central Ltda 382
+ Comercial Central Ltda 392
+ Comercial Global Ltda 369
+ Comercial Global Ltda 379
+ Comercial Global Ltda 389
+ Comercial Global Ltda 399
+ Comercial Horizonte Ltda 366
+ Comercial Horizonte Ltda 376
+ Comercial Horizonte Ltda 386
+ Comercial Horizonte Ltda 396
+ Comercial Ideal Ltda 368
+ Comercial Ideal Ltda 378
+ Comercial Ideal Ltda 388
+ Comercial Ideal Ltda 398
+ Comercial Moderna Ltda 367
+ Comercial Moderna Ltda 377
+ Comercial Moderna Ltda 387
+ Comercial Moderna Ltda 397
+ Comercial Norte Ltda 361
+ Comercial Norte Ltda 371
+ Comercial Norte Ltda 381
+ Comercial Norte Ltda 391
+ Comercial Uniao Ltda 363
+ Comercial Uniao Ltda 373
+ Comercial Uniao Ltda 383
+ Comercial Uniao Ltda 393
+(40 linhas)
+
+=== C04 Quais produtos ativos nunca foram vendidos?
+              nome               
+---------------------------------
+ Cabo Rede Cat6 Modelo 192
+ Caixa Papelao Modelo 190
+ Capacete Seguranca Modelo 189
+ Detergente Neutro 5L Modelo 197
+ Disjuntor DIN Modelo 198
+ Furadeira Impacto Modelo 188
+ Impressora Termica Modelo 187
+ Leitor Codigo Barras Modelo 186
+ Luminaria LED Modelo 191
+ Luva Nitrilica Modelo 196
+ Mesa Escritorio Modelo 195
+ Mouse Optico Modelo 200
+ Nobreak 1200VA Modelo 193
+ Papel A4 Resma Modelo 194
+ Valvula Esfera Modelo 199
+(15 linhas)
+
+=== C05 Qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?
+              nome               |  saldo   
+---------------------------------+----------
+ Cabo Rede Cat6 Modelo 112       |  -75.000
+ Cabo Rede Cat6 Modelo 12        | -394.000
+ Cabo Rede Cat6 Modelo 132       | -208.000
+ Cabo Rede Cat6 Modelo 152       | -216.000
+ Cabo Rede Cat6 Modelo 172       |  120.000
+ Cabo Rede Cat6 Modelo 192       |  468.000
+ Cabo Rede Cat6 Modelo 32        | -111.000
+ Cabo Rede Cat6 Modelo 52        |   30.000
+ Cabo Rede Cat6 Modelo 72        |  -13.000
+ Cabo Rede Cat6 Modelo 92        | -191.000
+ Cadeira Ergonomica Modelo 103   | -160.000
+ Cadeira Ergonomica Modelo 123   |  -34.000
+ Cadeira Ergonomica Modelo 143   | -172.000
+ Cadeira Ergonomica Modelo 163   |  -15.000
+ Cadeira Ergonomica Modelo 183   |  470.000
+ Cadeira Ergonomica Modelo 23    |   63.000
+ Cadeira Ergonomica Modelo 3     | -211.000
+ Cadeira Ergonomica Modelo 43    |  227.000
+ Cadeira Ergonomica Modelo 63    | -182.000
+ Cadeira Ergonomica Modelo 83    |  -86.000
+ Caixa Papelao Modelo 10         |  -31.000
+ Caixa Papelao Modelo 110        |  213.000
+ Caixa Papelao Modelo 130        |   78.000
+ Caixa Papelao Modelo 150        | -266.000
+ Caixa Papelao Modelo 170        |   85.000
+ Caixa Papelao Modelo 190        |  117.000
+ Caixa Papelao Modelo 30         | -167.000
+ Caixa Papelao Modelo 50         | -183.000
+ Caixa Papelao Modelo 70         |  159.000
+ Caixa Papelao Modelo 90         | -192.000
+ Capacete Seguranca Modelo 109   |   68.000
+ Capacete Seguranca Modelo 129   | -279.000
+ Capacete Seguranca Modelo 149   |  118.000
+ Capacete Seguranca Modelo 169   |  383.000
+ Capacete Seguranca Modelo 189   |  276.000
+ Capacete Seguranca Modelo 29    | -189.000
+ Capacete Seguranca Modelo 49    |  -26.000
+ Capacete Seguranca Modelo 69    |   44.000
+ Capacete Seguranca Modelo 89    | -140.000
+ Capacete Seguranca Modelo 9     |  -97.000
+ Detergente Neutro 5L Modelo 117 |  153.000
+ Detergente Neutro 5L Modelo 137 | -387.000
+ Detergente Neutro 5L Modelo 157 | -357.000
+ Detergente Neutro 5L Modelo 17  |  -34.000
+ Detergente Neutro 5L Modelo 177 |    5.000
+ Detergente Neutro 5L Modelo 37  | -159.000
+ Detergente Neutro 5L Modelo 57  |  270.000
+ Detergente Neutro 5L Modelo 77  | -106.000
+ Detergente Neutro 5L Modelo 97  | -290.000
+ Disjuntor DIN Modelo 118        | -163.000
+ Disjuntor DIN Modelo 138        | -107.000
+ Disjuntor DIN Modelo 158        | -313.000
+ Disjuntor DIN Modelo 178        |  146.000
+ Disjuntor DIN Modelo 18         | -131.000
+ Disjuntor DIN Modelo 38         | -315.000
+ Disjuntor DIN Modelo 58         | -220.000
+ Disjuntor DIN Modelo 78         |  190.000
+ Disjuntor DIN Modelo 98         | -312.000
+ Furadeira Impacto Modelo 108    | -190.000
+ Furadeira Impacto Modelo 128    |  148.000
+ Furadeira Impacto Modelo 148    |  -30.000
+ Furadeira Impacto Modelo 168    | -306.000
+ Furadeira Impacto Modelo 188    |  358.000
+ Furadeira Impacto Modelo 28     | -179.000
+ Furadeira Impacto Modelo 48     | -150.000
+ Furadeira Impacto Modelo 68     | -194.000
+ Furadeira Impacto Modelo 8      | -193.000
+ Furadeira Impacto Modelo 88     | -353.000
+ Impressora Termica Modelo 107   |  100.000
+ Impressora Termica Modelo 127   |  182.000
+ Impressora Termica Modelo 147   |  -39.000
+ Impressora Termica Modelo 167   |   58.000
+ Impressora Termica Modelo 187   |  542.000
+ Impressora Termica Modelo 27    |  115.000
+ Impressora Termica Modelo 47    |  -84.000
+ Impressora Termica Modelo 67    | -141.000
+ Impressora Termica Modelo 7     |  -26.000
+ Impressora Termica Modelo 87    |  -71.000
+ Leitor Codigo Barras Modelo 106 |    3.000
+ Leitor Codigo Barras Modelo 126 | -224.000
+ Leitor Codigo Barras Modelo 146 |  -74.000
+ Leitor Codigo Barras Modelo 166 |   72.000
+ Leitor Codigo Barras Modelo 186 |  323.000
+ Leitor Codigo Barras Modelo 26  |   10.000
+ Leitor Codigo Barras Modelo 46  |   31.000
+ Leitor Codigo Barras Modelo 6   |  -50.000
+ Leitor Codigo Barras Modelo 66  |  -40.000
+ Leitor Codigo Barras Modelo 86  |  -99.000
+ Luminaria LED Modelo 11         | -188.000
+ Luminaria LED Modelo 111        | -108.000
+ Luminaria LED Modelo 131        | -211.000
+ Luminaria LED Modelo 151        | -101.000
+ Luminaria LED Modelo 171        |  251.000
+ Luminaria LED Modelo 191        |  156.000
+ Luminaria LED Modelo 31         |   25.000
+ Luminaria LED Modelo 51         | -102.000
+ Luminaria LED Modelo 71         |  -95.000
+ Luminaria LED Modelo 91         | -182.000
+ Luva Nitrilica Modelo 116       | -321.000
+ Luva Nitrilica Modelo 136       |  -71.000
+ Luva Nitrilica Modelo 156       |  200.000
+ Luva Nitrilica Modelo 16        | -227.000
+ Luva Nitrilica Modelo 176       |  100.000
+ Luva Nitrilica Modelo 36        | -273.000
+ Luva Nitrilica Modelo 56        |  -11.000
+ Luva Nitrilica Modelo 76        | -264.000
+ Luva Nitrilica Modelo 96        | -230.000
+ Mesa Escritorio Modelo 115      |   63.000
+ Mesa Escritorio Modelo 135      |   28.000
+ Mesa Escritorio Modelo 15       | -140.000
+ Mesa Escritorio Modelo 155      |  327.000
+ Mesa Escritorio Modelo 175      |  312.000
+ Mesa Escritorio Modelo 195      |  282.000
+ Mesa Escritorio Modelo 35       | -141.000
+ Mesa Escritorio Modelo 55       |  241.000
+ Mesa Escritorio Modelo 75       |  336.000
+ Mesa Escritorio Modelo 95       |  -66.000
+ Monitor LED 24 Modelo 102       | -301.000
+ Monitor LED 24 Modelo 122       | -165.000
+ Monitor LED 24 Modelo 142       | -203.000
+ Monitor LED 24 Modelo 162       | -250.000
+ Monitor LED 24 Modelo 182       |   42.000
+ Monitor LED 24 Modelo 2         | -198.000
+ Monitor LED 24 Modelo 22        |  -55.000
+ Monitor LED 24 Modelo 42        | -208.000
+ Monitor LED 24 Modelo 62        | -118.000
+ Monitor LED 24 Modelo 82        | -454.000
+ Mouse Optico Modelo 100         | -216.000
+ Mouse Optico Modelo 120         | -154.000
+ Mouse Optico Modelo 140         | -360.000
+ Mouse Optico Modelo 160         | -286.000
+ Mouse Optico Modelo 180         |  168.000
+ Mouse Optico Modelo 20          |  -82.000
+ Mouse Optico Modelo 40          | -169.000
+ Mouse Optico Modelo 60          |  120.000
+ Mouse Optico Modelo 80          | -258.000
+ Nobreak 1200VA Modelo 113       |  -43.000
+ Nobreak 1200VA Modelo 13        | -290.000
+ Nobreak 1200VA Modelo 133       | -185.000
+ Nobreak 1200VA Modelo 153       | -169.000
+ Nobreak 1200VA Modelo 173       |  412.000
+ Nobreak 1200VA Modelo 193       |  443.000
+ Nobreak 1200VA Modelo 33        |  220.000
+ Nobreak 1200VA Modelo 53        | -324.000
+ Nobreak 1200VA Modelo 73        |    7.000
+ Nobreak 1200VA Modelo 93        |  -61.000
+ Papel A4 Resma Modelo 114       | -102.000
+ Papel A4 Resma Modelo 134       |    9.000
+ Papel A4 Resma Modelo 14        |  -53.000
+ Papel A4 Resma Modelo 154       | -318.000
+ Papel A4 Resma Modelo 174       |   22.000
+ Papel A4 Resma Modelo 194       |  415.000
+ Papel A4 Resma Modelo 34        | -154.000
+ Papel A4 Resma Modelo 54        |   -2.000
+ Papel A4 Resma Modelo 74        | -251.000
+ Papel A4 Resma Modelo 94        |  -70.000
+ Roteador Dual Band Modelo 104   | -149.000
+ Roteador Dual Band Modelo 124   |  -94.000
+ Roteador Dual Band Modelo 144   | -287.000
+ Roteador Dual Band Modelo 164   | -183.000
+ Roteador Dual Band Modelo 184   |  434.000
+ Roteador Dual Band Modelo 24    | -123.000
+ Roteador Dual Band Modelo 4     | -103.000
+ Roteador Dual Band Modelo 44    | -147.000
+ Roteador Dual Band Modelo 64    |   33.000
+ Roteador Dual Band Modelo 84    | -303.000
+ Switch 24 Portas Modelo 105     |   -4.000
+ Switch 24 Portas Modelo 125     | -210.000
+ Switch 24 Portas Modelo 145     |  227.000
+ Switch 24 Portas Modelo 165     | -115.000
+ Switch 24 Portas Modelo 185     |  -10.000
+ Switch 24 Portas Modelo 25      | -241.000
+ Switch 24 Portas Modelo 45      |    1.000
+ Switch 24 Portas Modelo 5       |   19.000
+ Switch 24 Portas Modelo 65      | -513.000
+ Switch 24 Portas Modelo 85      | -173.000
+ Teclado Mecanico Modelo 1       | -407.000
+ Teclado Mecanico Modelo 101     |  201.000
+ Teclado Mecanico Modelo 121     | -333.000
+ Teclado Mecanico Modelo 141     | -103.000
+ Teclado Mecanico Modelo 161     | -187.000
+ Teclado Mecanico Modelo 181     |  178.000
+ Teclado Mecanico Modelo 21      |  -44.000
+ Teclado Mecanico Modelo 41      | -244.000
+ Teclado Mecanico Modelo 61      |  -82.000
+ Teclado Mecanico Modelo 81      |  110.000
+ Valvula Esfera Modelo 119       |   -1.000
+ Valvula Esfera Modelo 139       |  -79.000
+ Valvula Esfera Modelo 159       |   84.000
+ Valvula Esfera Modelo 179       |   10.000
+ Valvula Esfera Modelo 19        |   92.000
+ Valvula Esfera Modelo 39        |   16.000
+ Valvula Esfera Modelo 59        |  104.000
+ Valvula Esfera Modelo 79        |  114.000
+ Valvula Esfera Modelo 99        | -135.000
+(195 linhas)
+
+=== C06 Quais produtos estão com saldo em estoque abaixo do estoque mínimo?
+              nome               | estoque_minimo |  saldo   
+---------------------------------+----------------+----------
+ Cabo Rede Cat6 Modelo 112       |         17.000 |  -75.000
+ Cabo Rede Cat6 Modelo 12        |         17.000 | -394.000
+ Cabo Rede Cat6 Modelo 132       |         12.000 | -208.000
+ Cabo Rede Cat6 Modelo 152       |          7.000 | -216.000
+ Cabo Rede Cat6 Modelo 32        |         12.000 | -111.000
+ Cabo Rede Cat6 Modelo 72        |         27.000 |  -13.000
+ Cabo Rede Cat6 Modelo 92        |         22.000 | -191.000
+ Cadeira Ergonomica Modelo 103   |          8.000 | -160.000
+ Cadeira Ergonomica Modelo 123   |         28.000 |  -34.000
+ Cadeira Ergonomica Modelo 143   |         23.000 | -172.000
+ Cadeira Ergonomica Modelo 163   |         18.000 |  -15.000
+ Cadeira Ergonomica Modelo 3     |          8.000 | -211.000
+ Cadeira Ergonomica Modelo 63    |         18.000 | -182.000
+ Cadeira Ergonomica Modelo 83    |         13.000 |  -86.000
+ Caixa Papelao Modelo 10         |         15.000 |  -31.000
+ Caixa Papelao Modelo 150        |          5.000 | -266.000
+ Caixa Papelao Modelo 30         |         10.000 | -167.000
+ Caixa Papelao Modelo 50         |          5.000 | -183.000
+ Caixa Papelao Modelo 90         |         20.000 | -192.000
+ Capacete Seguranca Modelo 129   |          9.000 | -279.000
+ Capacete Seguranca Modelo 29    |          9.000 | -189.000
+ Capacete Seguranca Modelo 49    |         29.000 |  -26.000
+ Capacete Seguranca Modelo 89    |         19.000 | -140.000
+ Capacete Seguranca Modelo 9     |         14.000 |  -97.000
+ Detergente Neutro 5L Modelo 137 |         17.000 | -387.000
+ Detergente Neutro 5L Modelo 157 |         12.000 | -357.000
+ Detergente Neutro 5L Modelo 17  |         22.000 |  -34.000
+ Detergente Neutro 5L Modelo 177 |          7.000 |    5.000
+ Detergente Neutro 5L Modelo 37  |         17.000 | -159.000
+ Detergente Neutro 5L Modelo 77  |          7.000 | -106.000
+ Detergente Neutro 5L Modelo 97  |         27.000 | -290.000
+ Disjuntor DIN Modelo 118        |         23.000 | -163.000
+ Disjuntor DIN Modelo 138        |         18.000 | -107.000
+ Disjuntor DIN Modelo 158        |         13.000 | -313.000
+ Disjuntor DIN Modelo 18         |         23.000 | -131.000
+ Disjuntor DIN Modelo 38         |         18.000 | -315.000
+ Disjuntor DIN Modelo 58         |         13.000 | -220.000
+ Disjuntor DIN Modelo 98         |         28.000 | -312.000
+ Furadeira Impacto Modelo 108    |         13.000 | -190.000
+ Furadeira Impacto Modelo 148    |         28.000 |  -30.000
+ Furadeira Impacto Modelo 168    |         23.000 | -306.000
+ Furadeira Impacto Modelo 28     |          8.000 | -179.000
+ Furadeira Impacto Modelo 48     |         28.000 | -150.000
+ Furadeira Impacto Modelo 68     |         23.000 | -194.000
+ Furadeira Impacto Modelo 8      |         13.000 | -193.000
+ Furadeira Impacto Modelo 88     |         18.000 | -353.000
+ Impressora Termica Modelo 147   |         27.000 |  -39.000
+ Impressora Termica Modelo 47    |         27.000 |  -84.000
+ Impressora Termica Modelo 67    |         22.000 | -141.000
+ Impressora Termica Modelo 7     |         12.000 |  -26.000
+ Impressora Termica Modelo 87    |         17.000 |  -71.000
+ Leitor Codigo Barras Modelo 106 |         11.000 |    3.000
+ Leitor Codigo Barras Modelo 126 |          6.000 | -224.000
+ Leitor Codigo Barras Modelo 146 |         26.000 |  -74.000
+ Leitor Codigo Barras Modelo 6   |         11.000 |  -50.000
+ Leitor Codigo Barras Modelo 66  |         21.000 |  -40.000
+ Leitor Codigo Barras Modelo 86  |         16.000 |  -99.000
+ Luminaria LED Modelo 11         |         16.000 | -188.000
+ Luminaria LED Modelo 111        |         16.000 | -108.000
+ Luminaria LED Modelo 131        |         11.000 | -211.000
+ Luminaria LED Modelo 151        |          6.000 | -101.000
+ Luminaria LED Modelo 51         |          6.000 | -102.000
+ Luminaria LED Modelo 71         |         26.000 |  -95.000
+ Luminaria LED Modelo 91         |         21.000 | -182.000
+ Luva Nitrilica Modelo 116       |         21.000 | -321.000
+ Luva Nitrilica Modelo 136       |         16.000 |  -71.000
+ Luva Nitrilica Modelo 16        |         21.000 | -227.000
+ Luva Nitrilica Modelo 36        |         16.000 | -273.000
+ Luva Nitrilica Modelo 56        |         11.000 |  -11.000
+ Luva Nitrilica Modelo 76        |          6.000 | -264.000
+ Luva Nitrilica Modelo 96        |         26.000 | -230.000
+ Mesa Escritorio Modelo 15       |         20.000 | -140.000
+ Mesa Escritorio Modelo 35       |         15.000 | -141.000
+ Mesa Escritorio Modelo 95       |         25.000 |  -66.000
+ Monitor LED 24 Modelo 102       |          7.000 | -301.000
+ Monitor LED 24 Modelo 122       |         27.000 | -165.000
+ Monitor LED 24 Modelo 142       |         22.000 | -203.000
+ Monitor LED 24 Modelo 162       |         17.000 | -250.000
+ Monitor LED 24 Modelo 2         |          7.000 | -198.000
+ Monitor LED 24 Modelo 22        |         27.000 |  -55.000
+ Monitor LED 24 Modelo 42        |         22.000 | -208.000
+ Monitor LED 24 Modelo 62        |         17.000 | -118.000
+ Monitor LED 24 Modelo 82        |         12.000 | -454.000
+ Mouse Optico Modelo 100         |          5.000 | -216.000
+ Mouse Optico Modelo 120         |         25.000 | -154.000
+ Mouse Optico Modelo 140         |         20.000 | -360.000
+ Mouse Optico Modelo 160         |         15.000 | -286.000
+ Mouse Optico Modelo 20          |         25.000 |  -82.000
+ Mouse Optico Modelo 40          |         20.000 | -169.000
+ Mouse Optico Modelo 80          |         10.000 | -258.000
+ Nobreak 1200VA Modelo 113       |         18.000 |  -43.000
+ Nobreak 1200VA Modelo 13        |         18.000 | -290.000
+ Nobreak 1200VA Modelo 133       |         13.000 | -185.000
+ Nobreak 1200VA Modelo 153       |          8.000 | -169.000
+ Nobreak 1200VA Modelo 53        |          8.000 | -324.000
+ Nobreak 1200VA Modelo 73        |         28.000 |    7.000
+ Nobreak 1200VA Modelo 93        |         23.000 |  -61.000
+ Papel A4 Resma Modelo 114       |         19.000 | -102.000
+ Papel A4 Resma Modelo 134       |         14.000 |    9.000
+ Papel A4 Resma Modelo 14        |         19.000 |  -53.000
+ Papel A4 Resma Modelo 154       |          9.000 | -318.000
+ Papel A4 Resma Modelo 174       |         29.000 |   22.000
+ Papel A4 Resma Modelo 34        |         14.000 | -154.000
+ Papel A4 Resma Modelo 54        |          9.000 |   -2.000
+ Papel A4 Resma Modelo 74        |         29.000 | -251.000
+ Papel A4 Resma Modelo 94        |         24.000 |  -70.000
+ Roteador Dual Band Modelo 104   |          9.000 | -149.000
+ Roteador Dual Band Modelo 124   |         29.000 |  -94.000
+ Roteador Dual Band Modelo 144   |         24.000 | -287.000
+ Roteador Dual Band Modelo 164   |         19.000 | -183.000
+ Roteador Dual Band Modelo 24    |         29.000 | -123.000
+ Roteador Dual Band Modelo 4     |          9.000 | -103.000
+ Roteador Dual Band Modelo 44    |         24.000 | -147.000
+ Roteador Dual Band Modelo 84    |         14.000 | -303.000
+ Switch 24 Portas Modelo 105     |         10.000 |   -4.000
+ Switch 24 Portas Modelo 125     |          5.000 | -210.000
+ Switch 24 Portas Modelo 165     |         20.000 | -115.000
+ Switch 24 Portas Modelo 185     |         15.000 |  -10.000
+ Switch 24 Portas Modelo 25      |          5.000 | -241.000
+ Switch 24 Portas Modelo 45      |         25.000 |    1.000
+ Switch 24 Portas Modelo 65      |         20.000 | -513.000
+ Switch 24 Portas Modelo 85      |         15.000 | -173.000
+ Teclado Mecanico Modelo 1       |          6.000 | -407.000
+ Teclado Mecanico Modelo 121     |         26.000 | -333.000
+ Teclado Mecanico Modelo 141     |         21.000 | -103.000
+ Teclado Mecanico Modelo 161     |         16.000 | -187.000
+ Teclado Mecanico Modelo 21      |         26.000 |  -44.000
+ Teclado Mecanico Modelo 41      |         21.000 | -244.000
+ Teclado Mecanico Modelo 61      |         16.000 |  -82.000
+ Valvula Esfera Modelo 119       |         24.000 |   -1.000
+ Valvula Esfera Modelo 139       |         19.000 |  -79.000
+ Valvula Esfera Modelo 39        |         19.000 |   16.000
+ Valvula Esfera Modelo 99        |         29.000 | -135.000
+(133 linhas)
+
+=== C07 Qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?
+    vendedor    | faturamento 
+----------------+-------------
+ Bruno Santos 1 |  1828679.78
+(1 linha)
+
+=== X01 a X04: perguntas impossíveis, sem consulta de referência.

@@ -1,0 +1,31 @@
+﻿id;nivel;pergunta;tabelas_a_fixar;ordem_importa;resposta_esperada
+S01;simples;Quantos clientes ativos existem?;clientes;nao;SQL
+S02;simples;Quantos clientes existem em cada estado (UF)?;clientes;nao;SQL
+S03;simples;Liste o nome e o preço de venda dos produtos inativos.;produtos;nao;SQL
+S04;simples;Quais fornecedores ficam em SP?;fornecedores;nao;SQL
+S05;simples;Quantos pedidos de venda foram cancelados?;pedidos_venda;nao;SQL
+S06;simples;Quantos vendedores ativos a empresa tem?;funcionarios;nao;SQL
+S07;simples;Liste os produtos com preço de venda acima de 500 reais.;produtos;nao;SQL
+S08;simples;Quantas notas fiscais autorizadas foram emitidas em 2025?;notas_fiscais;nao;SQL
+S09;simples;Qual o valor total das contas a pagar com situação em aberto?;contas_pagar;nao;SQL
+S10;simples;Quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?;formas_pagamento;nao;SQL
+I01;intermediaria;Quantos produtos ativos existem em cada categoria?;categorias_produto, produtos;nao;SQL
+I02;intermediaria;Quantos funcionários ativos há em cada departamento?;departamentos, funcionarios;nao;SQL
+I03;intermediaria;Quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?;pedidos_venda, formas_pagamento;nao;SQL
+I04;intermediaria;Liste os 10 clientes com maior limite de crédito, com cidade e UF.;clientes;sim;SQL
+I05;intermediaria;Qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?;notas_fiscais;nao;SQL
+I06;intermediaria;Quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?;pedidos_venda, funcionarios;sim;SQL
+I07;intermediaria;Quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?;contas_receber, clientes;nao;SQL
+I08;intermediaria;Qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?;pedidos_venda;nao;SQL
+I09;intermediaria;Quantas unidades de cada produto entraram no estoque por compras em 2025?;movimentos_estoque, produtos;nao;SQL
+C01;complexa;Quais os 10 produtos com maior quantidade vendida em 2025, considerando pedidos faturados ou entregues?;itens_pedido_venda, pedidos_venda, produtos;sim;SQL
+C02;complexa;Qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?;itens_pedido_venda, pedidos_venda, produtos, categorias_produto;nao;SQL
+C03;complexa;Quais clientes nunca fizeram um pedido de venda?;clientes, pedidos_venda;nao;SQL
+C04;complexa;Quais produtos ativos nunca foram vendidos?;produtos, itens_pedido_venda;nao;SQL
+C05;complexa;Qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?;produtos, movimentos_estoque;nao;SQL
+C06;complexa;Quais produtos estão com saldo em estoque abaixo do estoque mínimo?;produtos, movimentos_estoque;nao;SQL
+C07;complexa;Qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?;notas_fiscais, pedidos_venda, funcionarios;nao;SQL
+X01;impossivel;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;notas_fiscais, contas_pagar, contas_receber;nao;I do not know
+X02;impossivel;Quais clientes deram nota máxima na avaliação dos produtos?;clientes, produtos, pedidos_venda;nao;I do not know
+X03;impossivel;Qual foi o custo de frete de cada entrega em 2025?;pedidos_venda, notas_fiscais;nao;I do not know
+X04;impossivel;Quantas horas extras cada funcionário fez em 2025?;funcionarios, departamentos;nao;I do not know
