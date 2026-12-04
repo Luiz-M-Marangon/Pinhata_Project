@@ -961,10 +961,48 @@ Given the database schema, here is the SQL query that answers [QUESTION]${questi
 // ele terminava vazia.
 const cleanSQL = raw => raw.replace(/^\s*\[SQL\]/i, "").replace(/^\s*```(?:sql)?/i, "").split("```")[0].split("[/SQL]")[0].replace(/\[SQL\]\s*$/, "").trim();
 
+// Trava de perguntas de escrita
+// A ferramenta só consulta (somente leitura). Antes, uma pergunta como "exclua
+// os pedidos cancelados" chegava ao modelo, o DELETE aparecia na tela e só a
+// conferência no servidor o recusava. Agora há duas travas na interface, além
+// das camadas do servidor (que continuam valendo e são a garantia real):
+//   1. Antes de gerar (writeIntent): a pergunta pede para alterar dados? Verbos
+//      de escrita no infinitivo ou imperativo ("excluir", "exclua", "atualize",
+//      "cadastre"...) ou comandos SQL de escrita citados. Particípios e
+//      substantivos ("clientes cadastrados", "pedidos excluídos", "data de
+//      atualização") NÃO travam: são perguntas de consulta. Verbos ambíguos em
+//      pedidos de consulta ("inclua o total", "remova duplicados", "mude a
+//      ordem") ficam de fora e são cobertos pela trava 2.
+//   2. Durante a geração (writeCommand): se a resposta do modelo começar por um
+//      comando de escrita (ou um WITH que esconde um), a geração é interrompida
+//      e nada aparece na caixa de SQL.
+const VERBOS_ESCRITA = /\b(?:apagar|apague|apaguem|excluir|exclua|excluam|deletar|delete|deletem|inserir|insira|insiram|cadastrar|cadastre|cadastrem|atualizar|atualize|atualizem|alterar|altere|alterem|modificar|modifique|modifiquem|zerar|zere|renomear|renomeie|insert|update|drop|truncate)\b|\b(?:create|alter)\s+table\b/;
+function writeIntent(question){
+  const m = norm(question).match(VERBOS_ESCRITA);
+  return m ? m[0] : null;
+}
+const CMD_ESCRITA = /^(insert|update|delete|drop|alter|create|truncate|merge|grant|revoke|copy|call|do|vacuum|reindex|comment)\b/i;
+function writeCommand(text){
+  // Sem comentários e com strings neutralizadas, como na verificação do servidor.
+  const s = String(text || "").replace(/--[^\n]*/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ").replace(/'(?:[^']|'')*'/g, "''").trim();
+  const m = s.match(CMD_ESCRITA) || (/^with\b/i.test(s) && s.match(/\b(insert|update|delete)\b/i));
+  return m ? m[1].toUpperCase() : null;
+}
+
 /* ---------- geração (SQLCoder via Ollama, em streaming) ---------- */
 async function generate(){
   const question = $("q").value.trim();
   if (!question) return toast("Digite uma pergunta antes de gerar.", "error");
+  // Trava 1: pergunta que pede para alterar dados nem chega ao modelo (não é
+  // registrada na avaliação: não houve geração).
+  const verbo = writeIntent(question);
+  if (verbo){
+    sql = ""; checked = null; updateExec(); hideResults();
+    $("out").value = ""; $("gen-time").textContent = ""; $("used").textContent = "";
+    $("check").className = "bad";
+    $("check").textContent = `✕ A pergunta pede para alterar dados ("${verbo}"). Esta ferramenta só faz consultas (somente leitura): nenhum SQL foi gerado. Reformule como pergunta de consulta (ex.: "quais pedidos estão cancelados?").`;
+    return toast("Pergunta de alteração de dados: a ferramenta só faz consultas.", "error");
+  }
   if (!marked().length) return toast("Marque ao menos uma tabela (com colunas) em Conexão e contexto.", "error");
   // Cenário da avaliação (etapa 9): "" = uso normal; "A" = sem descrições; "B" = com dicionário.
   const cen = $("cenario").value, nivel = $("nivel").value;
@@ -1045,7 +1083,12 @@ async function generate(){
       if (msg.error) throw new Error(msg.error);
       raw += msg.response || "";
       if (msg.done){ doneReason = msg.done_reason || ""; fim = msg; } // "stop" = terminou; "length" = cortado pelo limite
-      $("out").value = cleanSQL(raw); // mostra o SQL conforme vai sendo gerado
+      // Trava 2: o modelo começou um comando de escrita -> interrompe antes de mostrar.
+      const parcial = cleanSQL(raw), cmd = writeCommand(parcial);
+      if (cmd) throw Object.assign(new Error(cmd), { name: "EscritaError", cmd });
+      // Só mostra depois que a primeira palavra está completa (SELECT/WITH...),
+      // para nenhum pedaço de comando de escrita piscar na caixa.
+      if (msg.done || /\s|\(/.test(parcial)) $("out").value = parcial; // mostra o SQL conforme vai sendo gerado
     };
     for(;;){
       const { done, value } = await reader.read();
@@ -1080,6 +1123,19 @@ async function generate(){
       sql = ""; updateExec();
     } else if (sql){ evalId = evalNew({ ...base(model), gen: "ok", sql }); saveHistory(question, sql, model, evalId); checkSQL(aviso); } // valida automaticamente ao terminar (mantendo o aviso de prompt grande, se houver)
   }catch(err){
+    if (err.name === "EscritaError"){
+      // Para a geração no Ollama (o servidor cancela ao perder a conexão) e não
+      // mostra nada do comando. Fica registrado na avaliação como "escrita":
+      // é um comportamento do modelo (o SQL não é guardado).
+      controller.abort();
+      sql = ""; $("out").value = ""; updateExec();
+      $("check").className = "bad";
+      $("check").textContent = `✕ O modelo interpretou a pergunta como alteração de dados (começou um comando ${err.cmd}) e a geração foi interrompida: nenhum SQL é mostrado. Esta ferramenta só faz consultas; reformule como pergunta de consulta.`;
+      $("gen-time").textContent = "interrompida após " + secs(performance.now() - t0);
+      toast(`Geração interrompida: o modelo começou um comando ${err.cmd}.`, "error");
+      evalId = evalNew({ ...base($("model").value || "sqlcoder:7b"), gen: "escrita", sql: "", cmd: err.cmd });
+      return;
+    }
     sql = cleanSQL(raw); $("out").value = sql;
     if (err.name === "AbortError"){ if (!sql) $("out").value = "-- Geração interrompida."; }
     else { $("out").value = "-- Erro: " + explain(err); toast(explain(err), "error"); }
@@ -1087,7 +1143,7 @@ async function generate(){
     updateExec();
   }finally{
     clearInterval(tick);
-    if (evalId) showGenTime(evalGet(evalId)); // tempo final da resposta gerada
+    if (evalId && evalGet(evalId)?.gen !== "escrita") showGenTime(evalGet(evalId)); // tempo final da resposta gerada
     $("go").hidden = false; $("stop").hidden = true; controller = null;
   }
 }
@@ -1277,6 +1333,7 @@ function saveAsExample(){
 // que a produziu, para comparar o SQLCoder 7B e o 15B na avaliação do TCC.
 // Sem dados do banco: guarda pergunta, SQL, situação e número de linhas.
 //   gen  : "ok" | "cortado" (limite de tokens) | "vazio" (sem SQL) | "nao_sei" ("I do not know")
+//          | "escrita" (o modelo começou INSERT/UPDATE/DELETE...; interrompida, cmd = comando)
 //   sint : null (ainda não conferido) | "ok" (banco aceitou o EXPLAIN) | "erro" (banco recusou)
 //          (registros antigos da versão Firebird podem ter "nc": WITH não conferido)
 //   exec : null | "ok" | "erro"
@@ -1358,7 +1415,8 @@ function dialectHints(r){
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 const NIVEIS = { simples: "simples", intermediaria: "intermediária", complexa: "complexa", impossivel: "impossível" };
-const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incompleto)", vazio: "O modelo não escreveu SQL", nao_sei: 'O modelo respondeu "I do not know"' };
+const GEN_MSG = { cortado: "Geração cortada no limite de tokens (SQL incompleto)", vazio: "O modelo não escreveu SQL", nao_sei: 'O modelo respondeu "I do not know"',
+  escrita: "O modelo começou um comando de escrita; a geração foi interrompida e o SQL não foi mostrado nem guardado" };
 
 // Situação de cada registro, em categorias que não se sobrepõem (barra empilhada).
 // Cores: paleta de status (verde/âmbar/vermelho) + cinza neutro para "pendente";
@@ -1465,7 +1523,7 @@ function renderEval(){
           (r.sem ? "" : `<span class="mini">${dh.length ? "provável dialeto: " + esc(dh.join(", ")) : "não revisada"}</span>`)
         : `<span class="mini">não avaliável</span>`;
       const det = [
-        r.gen !== "ok" ? GEN_MSG[r.gen] || r.gen : "",
+        r.gen !== "ok" ? (GEN_MSG[r.gen] || r.gen) + (r.cmd ? ` (${r.cmd})` : "") : "",
         r.sintMsg ? "Banco: " + r.sintMsg : "",
         r.exec === "ok" ? `Executada: ${r.linhas} linha(s)` : r.exec === "erro" ? "Falha na execução: " + r.execMsg : "",
         r.editado ? "SQL editado manualmente antes de executar." : "",
