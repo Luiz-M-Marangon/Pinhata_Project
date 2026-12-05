@@ -2,8 +2,8 @@
 
 Projeto acadêmico (TCC) que desenvolve e avalia uma ferramenta capaz de converter perguntas em português natural em consultas SQL válidas, usando um modelo de linguagem pequeno (SLM, o **SQLCoder**) executado **localmente** pelo **Ollama**. A validação é feita sobre um **protótipo de ERP** construído com os módulos mais comuns desse tipo de sistema, em **PostgreSQL**, com dados **sintéticos**.
 
-> **Status (30/11/2026): código migrado do Firebird 2.5 para PostgreSQL (branch `postgres`).**
-> A versão anterior funcionava somente com Firebird 2.5 e o banco de um ERP real. Por orientação do professor (30/11/2026), o trabalho passou a usar um protótipo de ERP em PostgreSQL, para demonstrar que a solução pode ser acoplada por qualquer empresa que use um banco relacional comum. O código da ferramenta já está em PostgreSQL e coberto por testes automáticos sem banco; **falta conferir com o banco do protótipo** (scripts `erp/`, em construção pelo autor) e com o Ollama no navegador. Veja **"Situação da migração"** e **"Testes executados"**. As instruções para quem for alterar o código estão no `AGENTS.md`.
+> **Status (05/12/2026): versão avaliada no TCC.**
+> A ferramenta funciona com PostgreSQL e foi avaliada no protótipo de ERP com o `sqlcoder:15b`, na rodada de **03/12/2026**. O banco avaliado está em `erp/erp_tcc_completo.sql`, e as perguntas, referências, registros e a classificação final estão em `docs/bateria/` (veja `docs/bateria/README.md`). A versão anterior, para Firebird 2.5, está descrita em "Histórico".
 
 ## Objetivo
 
@@ -23,7 +23,7 @@ A ferramenta não substitui a compreensão do banco nem a revisão das regras de
 
 - **Interface web** (`versão1/index.html`, `app.js`, `styles.css`): HTML 5, CSS 3 e JavaScript ES2025 puros, sem frameworks e sem etapa de build. Três telas: conexão e contexto, perguntas, avaliação dos modelos.
 - **API** (`versão1/server.js`): servidor Node.js sem framework. Serve a interface, conecta ao PostgreSQL, lê o esquema, valida e executa consultas e faz proxy do Ollama (somente `POST /api/generate`).
-- **SQLCoder via Ollama**: geração local do SQL. Modelos avaliados: `sqlcoder:7b` (base Mistral 7B) e `sqlcoder:15b` (base StarCoder), ambos Q4_0.
+- **SQLCoder via Ollama**: geração local do SQL. Modelos disponíveis na ferramenta: `sqlcoder:7b` (base Mistral 7B) e `sqlcoder:15b` (base StarCoder), ambos Q4_0. A avaliação do TCC usou apenas o `sqlcoder:15b`; o 7B não produziu um dicionário utilizável na interpretação do esquema.
 - **Contextualização do esquema (dicionário semântico)**: o SQLCoder sugere descrições de tabelas e colunas a partir da estrutura e de uma amostra de valores das colunas classificadas como Seguras. As descrições passam por revisão humana e vão como comentários no esquema enviado a cada pergunta. **Não é treinamento**: os pesos do modelo não mudam (veja `docs/viabilidade-fine-tuning.md`). Um modelo de uso geral (`DESC_MODEL`, padrão `gemma4:e4b`) fica como alternativa opcional.
 - **PostgreSQL**: banco de destino, com o protótipo de ERP descrito abaixo.
 
@@ -48,11 +48,11 @@ projeto/
 ├── AGENTS.md            # orientações e plano de migração para agentes de IA
 ├── README.md            # este arquivo
 ├── docs/
+│   ├── bateria/         # rodada final de avaliação (03/12/2026): perguntas, referências, registros, classificação
 │   └── viabilidade-fine-tuning.md  # avaliação (sem scripts) do treino do SQLCoder
-├── erp/                 # protótipo de ERP em PostgreSQL (em construção pelo autor)
-│   ├── 01_esquema.sql   # tabelas, PK, FK, CHECK
-│   ├── 02_dados.sql     # dados sintéticos reproduzíveis (setseed + generate_series)
-│   └── 03_permissoes.sql # usuário somente leitura (sem senha no arquivo)
+├── erp/                 # protótipo de ERP em PostgreSQL
+│   ├── esquema_exportado.sql  # estrutura (tabelas, PK, FK, CHECK), exportada com pg_dump
+│   └── erp_tcc_completo.sql   # estrutura e dados sintéticos do banco avaliado (pg_dump)
 ├── package.json         # atalho: npm start / npm install a partir da raiz
 └── versão1/
     ├── index.html       # interface (3 telas + diálogo de confirmação)
@@ -71,12 +71,12 @@ projeto/
 
 - **Node.js 20.12 ou superior** (o servidor usa `process.loadEnvFile()`).
 - **PostgreSQL** local, nesta instalação na porta **5433** (registre a versão instalada para o artigo: `SELECT version();`).
-- **Ollama** em execução com os modelos: `ollama pull sqlcoder:7b` e `ollama pull sqlcoder:15b` (confirme com `ollama list`; registre `ollama --version` e `ollama show <modelo>`).
-- O banco do protótipo criado com os scripts de `erp/` e um **usuário somente leitura**.
+- **Ollama** em execução com o modelo avaliado: `ollama pull sqlcoder:15b` (o `sqlcoder:7b` é opcional; confirme com `ollama list`).
+- O banco do protótipo restaurado a partir de `erp/erp_tcc_completo.sql` e um **usuário somente leitura**.
 
 ## Protótipo de ERP (banco de validação)
 
-O banco representa os módulos que os ERPs costumam ter: cadastros, vendas, compras, estoque, faturamento e financeiro. A justificativa dos módulos deve citar uma fonte da literatura de Sistemas de Informação (ex.: Laudon & Laudon). Proposta de tabelas (ajustável pelo autor):
+O banco representa os módulos que os ERPs costumam ter: cadastros, vendas, compras, estoque, faturamento e financeiro, com base nas áreas descritas por Laudon & Laudon. As 15 tabelas são uma modelagem do autor para o cenário de teste:
 
 | Módulo | Tabelas |
 |---|---|
@@ -95,9 +95,9 @@ Convenções (importantes para a ferramenta e para o modelo):
 - Valores monetários em `numeric(12,2)`; datas em `date` ou `timestamp`.
 - Colunas de "dado pessoal" (CPF/CNPJ, e-mail, telefone, salário) podem existir com valores sintéticos: servem para demonstrar o filtro de privacidade.
 - **Não crie `COMMENT ON` no banco.** As descrições vêm do dicionário revisado na ferramenta; comentários no banco confundiriam a comparação com e sem contexto.
-- Dados sintéticos gerados no próprio PostgreSQL (`setseed(...)` + `generate_series` + `random()`), para que qualquer pessoa reproduza exatamente o mesmo banco. Volume suficiente para que agregações e filtros por período tenham resultados não triviais.
+- Dados sintéticos gerados no próprio PostgreSQL para o período de 2024 a 2026. Como os scripts de geração não fixavam a semente do gerador aleatório, o banco avaliado foi exportado com o `pg_dump` em `erp/erp_tcc_completo.sql`, que permite restaurá-lo exatamente.
 
-Usuário somente leitura (modelo de `erp/03_permissoes.sql`; a senha é definida à parte, com `\password t2s_leitura` no `psql`, e nunca entra no repositório):
+Usuário somente leitura (execute no `psql` após restaurar o banco; a senha é definida à parte, com `\password t2s_leitura`, e nunca entra no repositório):
 
 ```sql
 CREATE ROLE t2s_leitura LOGIN;
@@ -113,14 +113,15 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 ```bat
 cd C:\Users\Luiz\Documents\TCC\projeto
-psql -p 5433 -U postgres -c "CREATE DATABASE erp_tcc"
-psql -p 5433 -U postgres -d erp_tcc -f erp\01_esquema.sql
-psql -p 5433 -U postgres -d erp_tcc -f erp\02_dados.sql
-psql -p 5433 -U postgres -d erp_tcc -f erp\03_permissoes.sql
+createdb -p 5433 -U postgres erp_tcc
+psql -p 5433 -U postgres -d erp_tcc -f erp\erp_tcc_completo.sql
+:: crie o usuário t2s_leitura com o SQL da seção anterior
 npm install
 copy versão1\.env.example versão1\.env   :: opcional
 npm start
 ```
+
+A restauração exige `psql` 19 ou mais novo (o dump começa com `\restrict`). Para conferir: 400 clientes, 200 produtos, 4.000 pedidos de venda, 13.955 itens de pedido de venda, 3.437 notas fiscais e 13.284 movimentos de estoque.
 
 O `npm start` e o `npm install` funcionam na raiz (atalho para `versão1`) ou dentro de `versão1`.
 
@@ -139,11 +140,13 @@ O `npm start` e o `npm install` funcionam na raiz (atalho para `versão1`) ou de
 
 ## Avaliação (protocolo do TCC)
 
+> O protocolo executado e o material da rodada final (03/12/2026) estão em `docs/bateria/bateria-testes.md` e `docs/bateria/README.md`. Os itens abaixo descrevem o funcionamento da ferramenta na avaliação.
+
 - **Hipótese H1:** a contextualização (dicionário revisado) melhora a correção semântica do SQL gerado. O critério de aceite é definido com o orientador **antes** das medições.
 - **Hipótese H2:** as camadas de segurança impedem escrita e limitam o consumo de recursos, sem garantia absoluta.
 - **Cenário A:** esquema sem comentários. **Cenário B:** esquema com o dicionário revisado. Nos dois cenários as **mesmas tabelas e colunas** são enviadas: a seleção é feita uma vez, com o dicionário completo, e reutilizada; A apenas omite os comentários. Os **exemplos** pergunta→SQL ficam **fora dos dois cenários** (decisão do autor, 30/11/2026); continuam valendo no "uso normal".
 - **Na ferramenta:** na tela Perguntar, escolha o **Cenário da avaliação** (Uso normal, A ou B) e o **Nível da pergunta**. Na primeira geração da pergunta em A ou B, as tabelas e colunas enviadas ficam **fixadas** para aquela pergunta (guardadas no contexto, exportado no JSON) e são reutilizadas no outro cenário, mesmo que as marcações mudem depois. "Refazer a seleção fixada" apaga essa escolha (use só antes de medir). A tela de avaliação mostra os totais de cada modelo por cenário e filtra por cenário e nível; o CSV traz `cenario`, `nivel` e `colunas_enviadas`.
-- **Modelos:** `sqlcoder:7b` e `sqlcoder:15b`, `temperature: 0`.
+- **Modelo avaliado:** `sqlcoder:15b`, `temperature: 0`.
 - **Perguntas:** níveis simples, intermediário e complexo, incluindo filtros, agregações, datas, junções, ambiguidades e perguntas impossíveis com o esquema. Cada pergunta tem uma **consulta de referência** escrita e executada no banco antes das medições.
 - **Métricas** sobre o SQL **original** do modelo: sintaxe aceita pelo banco, resultado igual ao da referência (regras de comparação: colunas, ordem, duplicatas, nulos, conjunto vazio), abstenção correta ("I do not know" em pergunta impossível), abstenção indevida e tempo de geração. Sempre com denominadores.
 - Congele o commit usado nas medições e registre as versões (PostgreSQL, Ollama, Node, `pg`, Windows, CPU, memória/VRAM, digests dos modelos, `keep_alive`).
@@ -207,7 +210,7 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Item | Situação |
 |---|---|
 | Versão Firebird preservada (tag `firebird-final`) e trabalho na branch `postgres` | Concluído (30/11) |
-| Banco do protótipo de ERP (`erp/01..03`) | Em construção pelo autor (30/11) |
+| Banco do protótipo de ERP | Concluído; banco avaliado exportado em `erp/erp_tcc_completo.sql` |
 | Driver `pg` no lugar de `node-firebird` | Concluído (30/11) |
 | Conexão (`pgRun`: `BEGIN READ ONLY`, `statement_timeout`, `search_path`) | Implementada (30/11); erros de conexão testados, conexão bem-sucedida a conferir com o banco do protótipo |
 | Leitura do esquema pelo catálogo do PostgreSQL | Implementada (30/11); montagem de PK/FK testada com dados simulados; falta conferir com `\d` no banco do protótipo |
@@ -221,8 +224,8 @@ Limitações: nenhuma camada garante segurança absoluta; a ferramenta é de uso
 | Documentação (`README`, `.env.example`, `skill1.md`, `viabilidade-fine-tuning.md`) | Concluído (30/11) |
 | Cenários A/B com as mesmas tabelas | Concluído (30/11); exemplos fora dos dois cenários (decisão do autor) |
 | Testes automáticos sem banco (`npm test`) | Concluído (30/11): 24 testes passando |
-| Testes com o banco real (`npm run test:banco`) | Script pronto; aguarda o `erp_tcc` e a senha do autor |
-| Teste de ponta a ponta no navegador e bateria de avaliação | Pendente (autor) |
+| Testes com o banco real (`npm run test:banco`) | Executados com o banco do protótipo |
+| Teste de ponta a ponta no navegador e bateria de avaliação | Concluídos; rodada final em 03/12/2026 (`docs/bateria/`) |
 
 O passo a passo técnico de cada item está no `AGENTS.md` (seção 12). A versão Firebird fica preservada no Git (tag `firebird-final`).
 
