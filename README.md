@@ -186,7 +186,11 @@ A conexão com o banco (servidor, porta, banco, schema, usuário, senha) é info
 
 ## Segurança
 
-O SQL gerado pelo modelo é tratado como **entrada não confiável**. Camadas independentes:
+O SQL gerado pelo modelo é tratado como **entrada não confiável**.
+
+**Trava na interface (antes das camadas do servidor):** pergunta que pede para alterar dados (verbos como "exclua", "apagar", "atualize", "altere", "insira", "cadastre" ou comandos `INSERT`/`UPDATE`/`DELETE`/`DROP`) não é enviada ao modelo: nenhum SQL é gerado. Se a pergunta passar e o modelo começar a escrever um comando de escrita, a geração é interrompida antes de qualquer trecho aparecer na tela; isso fica registrado na avaliação como geração "escrita" (sem guardar o SQL). É uma comodidade de uso, não uma garantia: as camadas abaixo continuam valendo.
+
+Camadas independentes:
 
 1. **Verificação no servidor** (`assertReadable`): uma única instrução iniciando com `SELECT` ou `WITH`, depois de remover comentários e neutralizar strings (inclusive `E'...'` e `$$...$$`); bloqueia escrita, administração, `SELECT INTO`, `FOR UPDATE`/`FOR SHARE` e funções perigosas (`set_config`, `pg_terminate_backend`, `pg_cancel_backend`, `pg_read_file`, `lo_import`, `dblink`...). Não é um parser completo: é a primeira barreira.
 2. **Transação somente leitura** (`BEGIN READ ONLY`): o próprio PostgreSQL recusa escrita.
