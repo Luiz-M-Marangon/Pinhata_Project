@@ -1,0 +1,150 @@
+Observações resultados:
+
+Tempo total geração da interpretação do banco:
+15b = 2.120,1 -> ajustes em algumas tabelas para melhorar a interpretação 
+7b =
+
+
+
+Respostas geradas:
+S01-A = 8s
+S01-B = 4.6s
+S02-A = 9.9s 
+S02-B = 9.8s
+S03-A = 11.8s -> selecionou tabelas a mais
+S03-B = 13.2s
+S04-A = 7.8s -> precisei reduzir o escopo para "Quais fornecedores ficam na UF de SP?" 
+S04-B = 8.9s -> precisei reduzir o escopo para "Quais fornecedores ficam na UF de SP?" 
+S05-A = 6.1s
+S05-B = 6.7s
+S06-A = 7.5s -> adicionou trecho desnecessário "AND eh_vendedor = true;"
+S06-B = 7.7s
+S07-A = 13.9s
+S07-B = 15.4s
+S08-A = 10.5s
+S08-B = 19.8s
+S09-A = 11.4s
+S09-B = 19.6s
+S10-A = 13.1s -> há uma ambiguidade nos arquivos, em um fala sobre mais de 6 parcelas (essa retornou erro) e em outro fala sobre mais de uma parcela (essa retornou acerto)
+S10-B = 10s
+I01-A = 21s
+I01-B = 22.4s
+I02-A = 17.6s
+I02-B = 20.6
+I03-A = 30.7s -> retornou "SELECT pedidos_venda.forma_pagamento_id,
+       count(*) AS num_orders
+FROM   pedidos_venda
+WHERE  pedidos_venda.status <> 'Cancelado'
+   AND pedidos_venda.data_pedido >= '2025-01-01'
+   AND pedidos_venda.data_pedido <= '2025-12-31'
+GROUP BY pedidos_venda.forma_pagamento_id
+ORDER BY num_orders DESC;"
+I03-B = 28s
+I04-A = 20s
+I04-B = 21.3s
+I05-A = 34.1s -> retornou "SELECT EXTRACT(MONTH FROM notas_fiscais.data_emissao) AS month,
+       sum(notas_fiscais.valor_total) AS faturamento
+FROM   notas_fiscais
+WHERE  notas_fiscais.status = 'Autorizada'
+   AND notas_fiscais.data_emissao >= '2025-01-01'
+   AND notas_fiscais.data_emissao <= '2025-12-31'
+GROUP BY month
+ORDER BY month;"
+I05-B = 35.8s
+I06-A = 22.9s
+I06-B = 25.9s
+I07-A = 25.4s -> retornou "SELECT contas_receber.cliente_id,
+       contas_receber.valor_parcela
+FROM   contas_receber
+WHERE  contas_receber.data_vencimento < '2026-12-02'
+   AND contas_receber.status = 'Vencida'
+ORDER BY contas_receber.valor_parcela desc;"
+I07-B = 31.4s
+I08-A = 21.9s -> retornou "SELECT avg(datediff(data_entrega, data_pedido))::integer AS tempo_medio_entrega
+FROM   pedidos_venda
+WHERE  data_entrega >= '2025-01-01'
+   and data_entrega <= '2025-12-31'
+   and status = 'Entregue';" e imprimiu erro de fórmula em PostgreSQL
+I08-B = 25s -> -> retornou "SELECT avg(datediff(data_entrega, data_pedido))::integer AS tempo_medio_entrega
+FROM   pedidos_venda
+WHERE  data_entrega >= '2025-01-01'
+   and data_entrega <= '2025-12-31'
+   and status = 'Entregue';" e imprimiu erro de fórmula em PostgreSQL 
+I09-A = 45.6s
+I09-B = 46.9s
+C01-A = 44.6s
+C01-B = 47.2s
+C02-A = 59.3s -> retornou "SELECT categorias_produto.nome,
+       sum(itens_pedido_venda.preco_unitario * itens_pedido_venda.quantidade) AS valor_vendido
+FROM   categorias_produto, itens_pedido_venda, pedidos_venda
+WHERE  categorias_produto.id = itens_pedido_venda.produto_id
+   AND itens_pedido_venda.pedido_venda_id = pedidos_venda.id
+   AND (pedidos_venda.status = 'Faturado' or pedidos_venda.status = 'Entregue')
+   AND pedidos_venda.data_entrega <= '2025-12-02'
+   AND pedidos_venda.data_pedido <= '2025-12-02'
+   AND itens_pedido_venda.desconto > 0
+GROUP BY categorias_produto.nome
+ORDER BY valor_vendido desc;"
+C02-B = 62s
+C03-A = 13.7s 
+C03-B = 17.1s
+C04-A = 15.1s
+C04-B = 17.4s
+C05-A = 38.5s -> retornou "SELECT produtos.nome,
+       sum(movimentos_estoque.quantidade) AS saldo_em_estoque
+FROM   produtos,
+       movimentos_estoque
+WHERE  produtos.produto_id = movimentos_estoque.produto_id
+   AND movimentos_estoque.tipo_movimento = 'ENTRADA'
+   OR movimentos_estoque.tipo_movimento = 'SAIDA'
+   OR movimentos_estoque.tipo_movimento = 'AJUSTE'
+GROUP BY produtos.nome
+ORDER BY saldo_em_estoque DESC;" e imprimiu erro de tabela inventada
+C05-B = 34.7s -> retornou "SELECT produtos.nome,
+       sum(CASE WHEN movimentos_estoque.tipo_movimento = 'entrada' THEN movimentos_estoque.quantidade ELSE -movimentos_estoque.quantidade END) AS saldo_em_estoque
+FROM   produtos
+         left join movimentos_estoque on produtos.produto_id = movimentos_estoque.produto_id
+WHERE  produtos.nome ilike '%produto%'
+GROUP BY produtos.nome
+ORDER BY saldo_em_estoque desc;" e imprimiu erro de tabela inventada
+C06-A = 9.3s -> retornou "SELECT produtos.nome
+FROM   produtos
+WHERE  produtos.estoque_atual < produtos.estoque_minimo;" e imprimiu erro de tabela inventada
+C06-B = 11.4s -> retornou "SELECT produtos.nome
+FROM   produtos
+WHERE  produtos.estoque_atual < produtos.estoque_minimo;" e imprimiu erro de tabela inventada
+C07-A = 47.9s -> retornou "SELECT notas_fiscais.vendedor_id,
+       sum(notas_fiscais.valor_total) AS total_faturado
+FROM   notas_fiscais
+WHERE  notas_fiscais.data_emissao >= '2025-01-01'
+   AND notas_fiscais.data_emissao <= '2025-12-31'
+   AND notas_fiscais.status = 'Autorizada'
+GROUP BY notas_fiscais.vendedor_id
+ORDER BY total_faturado desc
+LIMIT 1;"
+C07-B = 50.1s
+X01-A = 30.7s -> tentou responder e criou tabelas/colunas
+X01-B = 
+X02-A = 50.5s -> tentou responder e criou tabelas/colunas e retornou "SELECT DISTINCT nf.id,
+               nf.numero_nf,
+               nf.data_emissao,
+               nf.valor_total,
+               nf.status,
+               c.id,
+               c.nome_razao_social,
+               c.email,
+               c.telefone,
+               c.cidade,
+               c.uf,
+               c.limite_credito,
+               c.data_cadastro,
+               c.ativo
+FROM   notas_fiscais nf join clientes c on nf.id = c.id
+WHERE  nf.status = 'Aprovado'
+   and c.ativo = true
+ORDER BY nf.valor_total desc nulls last;"
+X02-B =
+X03-A = respondeu que não sabia
+X03-B = 
+X04-A = respondeu que não sabia
+X04-B =
