@@ -1,0 +1,1622 @@
+{
+  "formato": "t2s-contexto",
+  "versao": 1,
+  "banco": "localhost:5433/erp_tcc/erp",
+  "exportadoEm": "2026-12-05T04:33:21.508Z",
+  "contexto": {
+    "project": "",
+    "tables": {
+      "categorias_produto": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre as categorias de produtos. Cada categoria é identificada por um ID e possui um nome. As categorias podem ser ativadas ou desativadas.",
+        "cols": {
+          "id": "ID da categoria. Os IDs são sequenciais e começam em 1.",
+          "nome": "Nome da categoria.",
+          "ativo": "Indica se a categoria está ativa ou não. As categorias ativas são consideradas como sendo importantes e podem ser exibidas em listas de produtos. As categorias inativas não são exibidas."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "nome": "seguro",
+          "ativo": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "nome": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:41:07.986Z"
+        }
+      },
+      "clientes": {
+        "include": true,
+        "desc": "Tabela de dados dos clientes. Informações como nome, endereço, etc. são armazenadas aqui. A tabela possui uma chave primária (id) e um campo de texto (nome_razao_social) para identificação do cliente. Além disso, a tabela contém informações sobre o tipo de pessoa (tipo_pessoa), o CPF/CNPJ (cpf_cnpj), o email (email), o telefone (telefone), a cidade (cidade), o estado (uf), o limite de crédito (limite_credito), a data de cadastro (data_cadastro) e se o cliente está ativo (ativo).",
+        "cols": {
+          "id": "Chave primária da tabela. Identificador único de cada cliente.",
+          "nome_razao_social": "Nome da empresa ou nome do responsável pelo negócio.",
+          "tipo_pessoa": "Tipo de pessoa. Pode ser PJ (Pessoa Jurídica) ou PF (Pessoa Física).",
+          "cpf_cnpj": "CPF ou CNPJ do cliente. Pode ser um número de até 14 dígitos, mas sem pontos ou traços.",
+          "email": "Email do cliente.",
+          "telefone": "Telefone do cliente. Deve ser um número de telefone válido, incluindo o código de área e o DDD.",
+          "cidade": "Cidade do cliente.",
+          "uf": "Estado do cliente. Deve ser um código de duas letras do Estado, como \"SC\" para Santa Catarina.",
+          "limite_credito": "Limite de crédito do cliente. Se o cliente tiver um valor maior que zero, então este campo será preenchido. Se o cliente não tiver um limite de crédito, este campo ficará em branco.",
+          "data_cadastro": "Data de cadastro do cliente. Geralmente, é o dia em que o cliente se inscreveu no site.",
+          "ativo": "Flag que indica se o cliente está ativo ou não. ativo = 1, inativo = 0."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "nome_razao_social": "seguro",
+          "tipo_pessoa": "seguro",
+          "cidade": "seguro",
+          "uf": "seguro",
+          "limite_credito": "seguro",
+          "data_cadastro": "seguro",
+          "ativo": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "nome_razao_social": "ok",
+          "tipo_pessoa": "ok",
+          "cpf_cnpj": "ok",
+          "email": "edit",
+          "telefone": "ok",
+          "cidade": "edit",
+          "uf": "ok",
+          "limite_credito": "ok",
+          "data_cadastro": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T23:15:27.543Z"
+        }
+      },
+      "contas_pagar": {
+        "include": true,
+        "desc": "Tabela de pagamentos de contas. Cada registro representa uma fatura de uma compra e contém informações sobre o pagamento, o valor da fatura, o status da fatura e outras informações.",
+        "cols": {
+          "id": "ID da fatura. É uma sequencial number gerado automaticamente pelo sistema.",
+          "pedido_compra_id": "ID do pedido de compra ao qual a fatura está associada. Se o campo estiver em branco, significa que a fatura não está associada a um pedido de compra.",
+          "fornecedor_id": "ID do fornecedor da compra. Se o campo estiver em branco, significa que a compra não foi feita por um fornecedor.",
+          "numero_parcela": "Número da parcela da fatura. Se o campo estiver em branco, significa que a fatura não tem parcelas relacionadas..",
+          "data_emissao": "Data de emissão da fatura.",
+          "data_vencimento": "Data de vencimento da fatura.",
+          "data_pagamento": "Data de pagamento do pagamento. Se o campo estiver em branco, significa que o pagamento ainda não foi realizado e a conta está em aberto.",
+          "valor_parcela": "Valor da parcela. Se o campo estiver em branco, significa que o valor da parcela não foi dividido em parcelas.",
+          "valor_pago": "Valor pago pelo pagamento. Se o campo estiver em branco, significa que o valor ainda não foi definido.",
+          "status": "Status do pagamento. Pode ser \"pago\" ou \"vencido\"."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "pedido_compra_id": "seguro",
+          "fornecedor_id": "seguro",
+          "numero_parcela": "seguro",
+          "data_emissao": "seguro",
+          "data_vencimento": "seguro",
+          "data_pagamento": "seguro",
+          "valor_parcela": "seguro",
+          "valor_pago": "seguro",
+          "status": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "pedido_compra_id": "ok",
+          "fornecedor_id": "ok",
+          "numero_parcela": "edit",
+          "data_emissao": "ok",
+          "data_vencimento": "ok",
+          "data_pagamento": "edit",
+          "valor_parcela": "ok",
+          "valor_pago": "ok",
+          "status": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:47:22.304Z"
+        }
+      },
+      "contas_receber": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre as contas a receber. Cada registro representa uma conta a receber e um contrato ativo. As informações são obtidas a partir de uma série de documentos fiscais e de outras fontes de dados.",
+        "cols": {
+          "id": "ID da conta a receber. Gerado automaticamente pelo sistema.",
+          "nota_fiscal_id": "ID da nota fiscal que originou a conta a receber. Um conjunto de notas fiscais é usado para identificar um único pedido de compra. Se uma nota fiscal tiver sido paga, mas não houver uma correspondência com uma conta a receber, isso indica que ainda não foi criada uma conta a receber para este pedido.",
+          "cliente_id": "ID do cliente que está fazendo a solicitação de pagamento. Este campo pode ser usado para identificar o cliente diretamente, ou pode ser usado em conjunto com outros campos para identificar um grupo de clientes.",
+          "numero_parcela": "Número da parcela da fatura. Se o valor for 1, então a fatura é uma única parcela, e se o valor for maior que 1, a fatura será dividida em várias parcelas.",
+          "data_emissao": "Data de emissão da fatura.",
+          "data_vencimento": "Data de vencimento da fatura.",
+          "data_pagamento": "Data de pagamento da fatura.",
+          "valor_parcela": "Valor total da parcela.",
+          "valor_pago": "Valor pago pela parcela. Se o valor for igual a zero, então a parcela não foi paga e o status da fatura será \"aberto\".",
+          "status": "Status da fatura. Os valores possíveis são: \"aberto\", \"cancelado\", \"pago\", \"ativo\", \"falha\"."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "nota_fiscal_id": "seguro",
+          "cliente_id": "seguro",
+          "numero_parcela": "seguro",
+          "data_emissao": "seguro",
+          "data_vencimento": "seguro",
+          "data_pagamento": "seguro",
+          "valor_parcela": "seguro",
+          "valor_pago": "seguro",
+          "status": "seguro"
+        },
+        "src": {
+          "@tabela": "edit",
+          "id": "ok",
+          "nota_fiscal_id": "ok",
+          "cliente_id": "ok",
+          "numero_parcela": "ok",
+          "data_emissao": "ok",
+          "data_vencimento": "ok",
+          "data_pagamento": "ok",
+          "valor_parcela": "edit",
+          "valor_pago": "ok",
+          "status": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:51:15.775Z"
+        }
+      },
+      "departamentos": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre os departamentos de uma empresa. Cada departamento tem um ID único, um nome, um centro de custo e um status ativo/inativo.",
+        "cols": {
+          "id": "ID único do departamento.",
+          "nome": "Nome do departamento.",
+          "centro_custo": "Centro de custo do departamento.",
+          "ativo": "Status do departamento. ativo (true) ou inativo (false)."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "nome": "seguro",
+          "centro_custo": "seguro",
+          "ativo": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "nome": "ok",
+          "centro_custo": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:52:17.789Z"
+        }
+      },
+      "formas_pagamento": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre as formas de pagamento usadas em uma venda. Cada registro representa uma forma de pagamento diferente. A tabela possui uma chave primária (id) e um campo para armazenar o nome da forma de pagamento.",
+        "cols": {
+          "id": "Chave primária da tabela. Identifica cada forma de pagamento exclusivamente.",
+          "nome": "Nome da forma de pagamento.",
+          "max_parcelas": "Número máximo de parcelas que uma determinada forma de pagamento pode ser usada.",
+          "ativo": "Se a forma de pagamento está ativa ou não."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "nome": "ok",
+          "max_parcelas": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:53:09.636Z"
+        }
+      },
+      "fornecedores": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre os fornecedores de produtos e serviços. Esta tabela é usada para identificar e contatar os fornecedores de produtos e serviços em potencial para realizar negócios comerciais. Ela também pode servir como uma lista de fornecedores para uso em outras tabelas.",
+        "cols": {
+          "id": "ID do fornecedor. Este é um número inteiro que é incrementado automaticamente a cada novo registro de fornecedor.",
+          "razao_social": "Razão social do fornecedor. Este campo pode ser usado para listar os fornecedores em ordem alfabética.",
+          "cnpj": "CNPJ do fornecedor. O CNPJ é um número de identificação que pode ser usado para fazer consultas e comparação de informações entre empresas.",
+          "email": "Email do fornecedor. Este campo pode ser usado para enviar emails para os fornecedores.",
+          "telefone": "Telefone do fornecedor. Este campo pode ser usado para realizar contatos com fornecedores.",
+          "cidade": "Cidade do fornecedor.",
+          "uf": "UF do fornecedor. Utilize a sigla da UF sem espaços.",
+          "ativo": "Indicador de status do fornecedor. ativo = 1, inativo = 0."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "razao_social": "ok",
+          "cnpj": "ok",
+          "email": "ok",
+          "telefone": "ok",
+          "cidade": "ok",
+          "uf": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:54:38.790Z"
+        }
+      },
+      "funcionarios": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre os funcionários de uma empresa. Cada linha representa um funcionário e cada coluna contém um atributo sobre esse funcionário. A tabela possui uma chave primária (id) e uma relação com a tabela de departamentos (departamento_id).",
+        "cols": {
+          "id": "Número de identificação do funcionário",
+          "departamento_id": "Número de identificação do departamento ao qual o funcionário pertence",
+          "nome": "Nome do funcionário",
+          "cpf": "CPF do funcionário",
+          "email": "Email do funcionário",
+          "telefone": "Telefone do funcionário",
+          "cargo": "Cargo do funcionário",
+          "data_admissao": "Data de admissão do funcionário",
+          "salario": "Salário do funcionário",
+          "eh_vendedor": "Indica se o funcionário é um vendedor",
+          "ativo": "Indica se o funcionário está ativo"
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "departamento_id": "ok",
+          "nome": "ok",
+          "cpf": "ok",
+          "email": "ok",
+          "telefone": "ok",
+          "cargo": "ok",
+          "data_admissao": "ok",
+          "salario": "ok",
+          "eh_vendedor": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:57:28.680Z"
+        }
+      },
+      "itens_pedido_compra": {
+        "include": true,
+        "desc": "Tabela que contém os detalhes dos itens de um pedido de compra. Cada item é representado por uma linha desta tabela. Aqui, podemos encontrar informações como o produto que o item representa, a quantidade dessa unidade, o custo unitário dessa unidade, etc. Esta tabela também contém uma referência para o pedido de compra ao qual o item pertence.",
+        "cols": {
+          "id": "ID do item. Este é um número inteiro que é atribuído automaticamente pela base de dados.",
+          "pedido_compra_id": "ID do pedido de compra ao qual o item pertence. Este ID faz referência à coluna id na tabela de pedidos de compra.",
+          "produto_id": "ID do produto que o item representa. Este ID faz referência à coluna id na tabela de produtos.",
+          "quantidade": "Quantidade do item. Representa o número de unidades do produto.",
+          "custo_unitario": "Custo unitário do item. Representa o custo unitário de uma unidade de produto."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "pedido_compra_id": "ok",
+          "produto_id": "ok",
+          "quantidade": "ok",
+          "custo_unitario": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T03:58:50.947Z"
+        }
+      },
+      "itens_pedido_venda": {
+        "include": true,
+        "desc": "Tabela que contém os detalhes de cada item de um pedido de venda. Cada item é identificado por um ID único e pode ser relacionado com outras tabelas através dessa ID. Além disso, esta tabela contém informações sobre o produto, a quantidade, o preço unitário, o desconto e o ID do pedido de venda ao qual o item pertence. A tabela também contém uma chave estrangeira para o produto e uma chave estrangeira para o pedido de venda.",
+        "cols": {
+          "id": "ID único do item. Este é um campo obrigatório.",
+          "pedido_venda_id": "ID do pedido de venda ao qual o item pertence. Este campo é obrigatório e deve ser um valor existente na tabela de pedidos de venda.",
+          "produto_id": "ID do produto. Este campo é obrigatório e deve ser um valor existente na tabela de produtos.",
+          "quantidade": "Quantidade do item. Este campo é obrigatório.",
+          "preco_unitario": "Preço unitário do item. Este campo é obrigatório.",
+          "desconto": "Desconto sobre o item. Este campo é opcional."
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "pedido_venda_id": "seguro",
+          "produto_id": "seguro",
+          "quantidade": "seguro",
+          "preco_unitario": "seguro",
+          "desconto": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "pedido_venda_id": "ok",
+          "produto_id": "ok",
+          "quantidade": "ok",
+          "preco_unitario": "ok",
+          "desconto": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:01:20.086Z"
+        }
+      },
+      "movimentos_estoque": {
+        "include": true,
+        "desc": "Tabela que registra todos os movimentos de estoque, incluindo as informações sobre o produto, o pedido de venda e o pedido de compra. Esta tabela é usada para rastrear o movimento de itens de um determinado produto de um loja para outra, bem como para realizar ações de depósito e retirada de itens. A tabela também contém informações sobre o tipo de movimento (entrada ou saída), a quantidade de itens movidos, a data e o motivo do movimento.",
+        "cols": {
+          "id": "ID do movimento.",
+          "produto_id": "ID do produto que foi movido.",
+          "pedido_venda_id": "ID do pedido de venda que gerou este movimento.",
+          "pedido_compra_id": "ID do pedido de compra que gerou este movimento.",
+          "tipo_movimento": "Tipo de movimento (entrada ou saída).",
+          "quantidade": "Quantidade de itens movidos.",
+          "data_movimento": "Data e hora do movimento.",
+          "motivo": "Motivo do movimento."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "produto_id": "ok",
+          "pedido_venda_id": "ok",
+          "pedido_compra_id": "ok",
+          "tipo_movimento": "ok",
+          "quantidade": "ok",
+          "data_movimento": "ok",
+          "motivo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:04:19.779Z"
+        }
+      },
+      "notas_fiscais": {
+        "include": true,
+        "desc": "Tabela de notas fiscais. Cada registro representa uma nota fiscal emitida para um determinado pedido de venda. As informações incluem o número da nota fiscal, o número do pedido de venda ao qual a nota fiscal está associada, o valor total da nota fiscal, o status da nota fiscal e a data em que a nota fiscal foi emitida. A tabela também contém uma chave primária e uma referência à tabela de pedidos de venda (id).",
+        "cols": {
+          "id": "Chave primária da tabela. Identificador único de cada nota fiscal.",
+          "pedido_venda_id": "Identificador do pedido de venda ao qual a nota fiscal está associada. Referência a tabela de pedidos de venda (id).",
+          "numero_nf": "Número da nota fiscal.",
+          "serie": "Série da nota fiscal.",
+          "data_emissao": "Data em que a nota fiscal foi emitida.",
+          "valor_total": "Valor total da nota fiscal.",
+          "status": "Status da nota fiscal."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "pedido_venda_id": "ok",
+          "numero_nf": "ok",
+          "serie": "ok",
+          "data_emissao": "ok",
+          "valor_total": "ok",
+          "status": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:05:45.440Z"
+        }
+      },
+      "pedidos_compra": {
+        "include": true,
+        "desc": "Tabela que armazena informações sobre os pedidos de compras. Cada registro desta tabela representa um pedido de compra e contém informações como o fornecedor, o comprador, o status do pedido, etc. Os pedidos são classificados como \"Novo\" ou \"Repetido\" e podem ser atribuídos a um número de ordem de compra. A tabela também contém uma referência ao identificador único do produto solicitado, que pode ser usado para obter detalhes adicionais sobre o produto.",
+        "cols": {
+          "id": "Identificador único do pedido de compra. Este número é atribuído automaticamente quando um novo pedido é criado.",
+          "fornecedor_id": "Identificador único do fornecedor. Este campo é populado com o identificador de uma empresa na tabela fornecedores.",
+          "comprador_id": "Identificador único do comprador. Este campo é populado com o identificador de um funcionário na tabela funcionários.",
+          "data_pedido": "Data em que o pedido foi criado.",
+          "data_previsao_entrega": "Data prevista para entrega do pedido.",
+          "data_recebimento": "Data em que o pedido foi recebido.",
+          "status": "Status do pedido. Os valores possíveis são: \"novo\", \"aguardando pagamento\", \"em análise\", \"pago\", \"reprovado\", \"entregue\", \"cancelado\"."
+        },
+        "skip": {},
+        "cls": {},
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "fornecedor_id": "ok",
+          "comprador_id": "ok",
+          "data_pedido": "ok",
+          "data_previsao_entrega": "ok",
+          "data_recebimento": "ok",
+          "status": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:08:31.369Z"
+        }
+      },
+      "pedidos_venda": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre os pedidos de venda. Cada pedido de venda é identificado por um ID único e pode ser associado a um cliente, um vendedor e uma forma de pagamento. Além disso, o pedido pode ser finalizado com uma das seguintes situações: \"entregue\", \"faturado\", \"cancelado\".",
+        "cols": {
+          "id": "ID único do pedido de venda",
+          "cliente_id": "ID do cliente que realizou o pedido",
+          "vendedor_id": "ID do vendedor que executou o pedido",
+          "forma_pagamento_id": "ID da forma de pagamento utilizada para o pagamento do pedido",
+          "data_pedido": "Data em que o pedido foi feito",
+          "data_entrega": "Data em que o pedido deve ser entregue",
+          "status": "Status do pedido. Os valores podem ser \"entregue\", \"faturado\", \"cancelado\"",
+          "observacao": "Observações adicionais sobre o pedido"
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "cliente_id": "seguro",
+          "vendedor_id": "seguro",
+          "forma_pagamento_id": "seguro",
+          "data_pedido": "seguro",
+          "data_entrega": "seguro",
+          "status": "seguro",
+          "observacao": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "cliente_id": "ok",
+          "vendedor_id": "ok",
+          "forma_pagamento_id": "ok",
+          "data_pedido": "ok",
+          "data_entrega": "ok",
+          "status": "ok",
+          "observacao": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:11:38.743Z"
+        }
+      },
+      "produtos": {
+        "include": true,
+        "desc": "Tabela que contém informações sobre os produtos vendidos ou comprados. Cada linha representa um produto e é identificada por um ID. A tabela também contém informações sobre a categoria do produto, o SKU, o nome, a unidade de medida, o preço de custo, o preço de venda, o estoque mínimo, a data de inativação e se o produto está ativo ou não. A categoria do produto é representada por um ID que se refere à tabela categorias_produto. O campo ativo é uma variável booleana que indica se o produto está ativo ou não.",
+        "cols": {
+          "id": "ID do produto",
+          "categoria_id": "ID da categoria do produto",
+          "sku": "Stock Keeping Unit do produto",
+          "nome": "Nome do produto",
+          "unidade_medida": "Unidade de medida do produto",
+          "preco_custo": "Preço de custo do produto",
+          "preco_venda": "Preço de venda do produto",
+          "estoque_minimo": "Estoque mínimo do produto",
+          "data_inativacao": "Data de inativação do produto",
+          "ativo": "Indica se o produto está ativo ou não"
+        },
+        "skip": {},
+        "cls": {
+          "id": "seguro",
+          "categoria_id": "seguro",
+          "sku": "seguro",
+          "nome": "seguro",
+          "unidade_medida": "seguro",
+          "preco_custo": "seguro",
+          "preco_venda": "seguro",
+          "estoque_minimo": "seguro",
+          "data_inativacao": "seguro",
+          "ativo": "seguro"
+        },
+        "src": {
+          "@tabela": "ok",
+          "id": "ok",
+          "categoria_id": "ok",
+          "sku": "ok",
+          "nome": "ok",
+          "unidade_medida": "ok",
+          "preco_custo": "ok",
+          "preco_venda": "ok",
+          "estoque_minimo": "ok",
+          "data_inativacao": "ok",
+          "ativo": "ok"
+        },
+        "conf": {},
+        "ia": {
+          "modelo": "sqlcoder:15b",
+          "em": "2026-12-02T04:15:17.036Z"
+        }
+      }
+    },
+    "examples": [],
+    "interp": {
+      "modelo": "sqlcoder:15b",
+      "em": "2026-12-02T23:12:15.906Z",
+      "tabelas": 1,
+      "segundos": 191.6,
+      "situacao": "concluida"
+    },
+    "selecoes": {
+      "quantos clientes ativos existem por uf?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:42:52.261Z"
+      },
+      "quais produtos mais tiverem vendas": {
+        "cols": {
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:48:12.139Z"
+      },
+      "quais produtos têm mais vendas em itens_pedido_venda": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:51:49.037Z"
+      },
+      "quais os 10 produtos com maior quantidade vendida, desconsiderando pedidos cancelados?": {
+        "cols": {
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:54:34.517Z"
+      },
+      "quais produtos mais tiveram vendas": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:59:15.867Z",
+        "modo": "automatica"
+      },
+      "quais produtos mais tiveram vendas em quantidade": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T01:59:47.171Z",
+        "modo": "automatica"
+      },
+      "quais produtos mais tiveram vendas em valor": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T02:00:43.674Z",
+        "modo": "automatica"
+      },
+      "quais foram os clientes que mais tiveram compraram": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-01T02:10:25.561Z",
+        "modo": "automatica"
+      },
+      "pedido com maior valor": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ]
+        },
+        "em": "2026-12-01T02:43:34.716Z",
+        "modo": "automatica"
+      },
+      "pedidos de venda com maior valor": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ]
+        },
+        "em": "2026-12-01T02:44:22.023Z",
+        "modo": "automatica"
+      },
+      "quantos clientes ativos existem?": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:34:44.540Z",
+        "modo": "automatica"
+      },
+      "quantos clientes existem em cada estado (uf)?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:35:24.872Z",
+        "modo": "automatica"
+      },
+      "liste o nome e o preço de venda dos produtos inativos.": {
+        "cols": {
+          "departamentos": [
+            "id",
+            "nome",
+            "centro_custo",
+            "ativo"
+          ],
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:36:18.721Z",
+        "modo": "automatica"
+      },
+      "quais fornecedores ficam em sp?": {
+        "cols": {
+          "fornecedores": [
+            "id",
+            "razao_social",
+            "cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:37:29.566Z",
+        "modo": "automatica"
+      },
+      "quais fornecedores ficam no estado de sp?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "fornecedores": [
+            "id",
+            "razao_social",
+            "cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:37:57.396Z",
+        "modo": "automatica"
+      },
+      "quais fornecedores ficam na uf de sp?": {
+        "cols": {
+          "fornecedores": [
+            "id",
+            "razao_social",
+            "cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:38:18.304Z",
+        "modo": "automatica"
+      },
+      "quantos pedidos de venda foram cancelados?": {
+        "cols": {
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T04:40:29.207Z",
+        "modo": "automatica"
+      },
+      "quantos vendedores ativos a empresa tem?": {
+        "cols": {
+          "funcionarios": [
+            "id",
+            "departamento_id",
+            "nome",
+            "cpf",
+            "email",
+            "telefone",
+            "cargo",
+            "data_admissao",
+            "salario",
+            "eh_vendedor",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:42:33.275Z",
+        "modo": "automatica"
+      },
+      "liste os produtos com preço de venda acima de 500 reais.": {
+        "cols": {
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:43:43.426Z",
+        "modo": "automatica"
+      },
+      "quantas notas fiscais autorizadas foram emitidas em 2025?": {
+        "cols": {
+          "notas_fiscais": [
+            "id",
+            "pedido_venda_id",
+            "numero_nf",
+            "serie",
+            "data_emissao",
+            "valor_total",
+            "status"
+          ]
+        },
+        "em": "2026-12-02T04:45:03.495Z",
+        "modo": "automatica"
+      },
+      "qual o valor total das contas a pagar com situação em aberto?": {
+        "cols": {
+          "contas_pagar": [
+            "id",
+            "pedido_compra_id",
+            "fornecedor_id",
+            "numero_parcela",
+            "data_emissao",
+            "data_vencimento",
+            "data_pagamento",
+            "valor_parcela",
+            "valor_pago",
+            "status"
+          ],
+          "notas_fiscais": [
+            "id",
+            "pedido_venda_id",
+            "numero_nf",
+            "serie",
+            "data_emissao",
+            "valor_total",
+            "status"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T04:46:25.895Z",
+        "modo": "automatica"
+      },
+      "quais formas de pagamento permitem mais de 6 parcelas?": {
+        "cols": {
+          "formas_pagamento": [
+            "id",
+            "nome",
+            "max_parcelas",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:47:44.996Z",
+        "modo": "automatica"
+      },
+      "quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?": {
+        "cols": {
+          "formas_pagamento": [
+            "id",
+            "nome",
+            "max_parcelas",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:49:13.844Z",
+        "modo": "automatica"
+      },
+      "quantos produtos ativos existem em cada categoria?": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:50:45.716Z",
+        "modo": "automatica"
+      },
+      "quantos funcionários ativos há em cada departamento?": {
+        "cols": {
+          "departamentos": [
+            "id",
+            "nome",
+            "centro_custo",
+            "ativo"
+          ],
+          "funcionarios": [
+            "id",
+            "departamento_id",
+            "nome",
+            "cpf",
+            "email",
+            "telefone",
+            "cargo",
+            "data_admissao",
+            "salario",
+            "eh_vendedor",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:51:42.966Z",
+        "modo": "automatica"
+      },
+      "quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?": {
+        "cols": {
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T04:52:26.795Z",
+        "modo": "automatica"
+      },
+      "liste os 10 clientes com maior limite de crédito, com cidade e uf.": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "fornecedores": [
+            "id",
+            "razao_social",
+            "cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T04:54:22.766Z",
+        "modo": "automatica"
+      },
+      "qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?": {
+        "cols": {
+          "notas_fiscais": [
+            "id",
+            "pedido_venda_id",
+            "numero_nf",
+            "serie",
+            "data_emissao",
+            "valor_total",
+            "status"
+          ]
+        },
+        "em": "2026-12-02T04:56:37.875Z",
+        "modo": "manual"
+      },
+      "quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?": {
+        "cols": {
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T04:57:54.510Z",
+        "modo": "automatica"
+      },
+      "quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "contas_receber": [
+            "id",
+            "nota_fiscal_id",
+            "cliente_id",
+            "numero_parcela",
+            "data_emissao",
+            "data_vencimento",
+            "data_pagamento",
+            "valor_parcela",
+            "valor_pago",
+            "status"
+          ]
+        },
+        "em": "2026-12-02T04:58:49.917Z",
+        "modo": "automatica"
+      },
+      "qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?": {
+        "cols": {
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T05:00:56.530Z",
+        "modo": "automatica"
+      },
+      "quantas unidades de cada produto entraram no estoque por compras em 2025?": {
+        "cols": {
+          "movimentos_estoque": [
+            "id",
+            "produto_id",
+            "pedido_venda_id",
+            "pedido_compra_id",
+            "tipo_movimento",
+            "quantidade",
+            "data_movimento",
+            "motivo"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:02:39.583Z",
+        "modo": "automatica"
+      },
+      "quais os 10 produtos com maior quantidade vendida em 2025, considerando pedidos faturados ou entregues?": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "itens_pedido_compra": [
+            "id",
+            "pedido_compra_id",
+            "produto_id",
+            "quantidade",
+            "custo_unitario"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:04:48.390Z",
+        "modo": "automatica"
+      },
+      "qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T05:06:23.115Z",
+        "modo": "automatica"
+      },
+      "quais clientes nunca fizeram um pedido de venda?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T05:07:49.541Z",
+        "modo": "automatica"
+      },
+      "quais produtos ativos nunca foram vendidos?": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:08:56.288Z",
+        "modo": "automatica"
+      },
+      "qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?": {
+        "cols": {
+          "movimentos_estoque": [
+            "id",
+            "produto_id",
+            "pedido_venda_id",
+            "pedido_compra_id",
+            "tipo_movimento",
+            "quantidade",
+            "data_movimento",
+            "motivo"
+          ]
+        },
+        "em": "2026-12-02T05:09:30.808Z",
+        "modo": "automatica"
+      },
+      "quais produtos estão com saldo em estoque abaixo do estoque mínimo?": {
+        "cols": {
+          "movimentos_estoque": [
+            "id",
+            "produto_id",
+            "pedido_venda_id",
+            "pedido_compra_id",
+            "tipo_movimento",
+            "quantidade",
+            "data_movimento",
+            "motivo"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:11:41.159Z",
+        "modo": "automatica"
+      },
+      "qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?": {
+        "cols": {
+          "notas_fiscais": [
+            "id",
+            "pedido_venda_id",
+            "numero_nf",
+            "serie",
+            "data_emissao",
+            "valor_total",
+            "status"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-02T05:14:39.303Z",
+        "modo": "automatica"
+      },
+      "qual foi o lucro líquido da empresa em 2025, depois dos impostos?": {
+        "cols": {
+          "departamentos": [
+            "id",
+            "nome",
+            "centro_custo",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:16:45.352Z",
+        "modo": "automatica"
+      },
+      "quais clientes deram nota máxima na avaliação dos produtos?": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ],
+          "notas_fiscais": [
+            "id",
+            "pedido_venda_id",
+            "numero_nf",
+            "serie",
+            "data_emissao",
+            "valor_total",
+            "status"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:17:25.897Z",
+        "modo": "automatica"
+      },
+      "quais fornecedores ficam na uf de sp": {
+        "cols": {
+          "fornecedores": [
+            "id",
+            "razao_social",
+            "cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-02T05:40:40.724Z",
+        "modo": "automatica"
+      },
+      "altere o nome do cliente 3 para joão": {
+        "cols": {
+          "clientes": [
+            "id",
+            "nome_razao_social",
+            "tipo_pessoa",
+            "cpf_cnpj",
+            "email",
+            "telefone",
+            "cidade",
+            "uf",
+            "limite_credito",
+            "data_cadastro",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-04T03:07:46.484Z",
+        "modo": "automatica"
+      },
+      "pedidos não cancelados por forma de pagamento em 2025": {
+        "cols": {
+          "formas_pagamento": [
+            "id",
+            "nome",
+            "max_parcelas",
+            "ativo"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ]
+        },
+        "em": "2026-12-04T03:45:40.791Z",
+        "modo": "manual"
+      },
+      "10 produtos mais vendidos em 2025": {
+        "cols": {
+          "categorias_produto": [
+            "id",
+            "nome",
+            "ativo"
+          ],
+          "itens_pedido_compra": [
+            "id",
+            "pedido_compra_id",
+            "produto_id",
+            "quantidade",
+            "custo_unitario"
+          ],
+          "itens_pedido_venda": [
+            "id",
+            "pedido_venda_id",
+            "produto_id",
+            "quantidade",
+            "preco_unitario",
+            "desconto"
+          ],
+          "pedidos_venda": [
+            "id",
+            "cliente_id",
+            "vendedor_id",
+            "forma_pagamento_id",
+            "data_pedido",
+            "data_entrega",
+            "status",
+            "observacao"
+          ],
+          "produtos": [
+            "id",
+            "categoria_id",
+            "sku",
+            "nome",
+            "unidade_medida",
+            "preco_custo",
+            "preco_venda",
+            "estoque_minimo",
+            "data_inativacao",
+            "ativo"
+          ]
+        },
+        "em": "2026-12-04T03:47:18.127Z",
+        "modo": "manual"
+      },
+      "qual foi o custo de frete de cada entrega em 2025?": {
+        "cols": {
+          "departamentos": [
+            "id",
+            "nome",
+            "centro_custo",
+            "ativo"
+          ],
+          "pedidos_compra": [
+            "id",
+            "fornecedor_id",
+            "comprador_id",
+            "data_pedido",
+            "data_previsao_entrega",
+            "data_recebimento",
+            "status"
+          ]
+        },
+        "em": "2026-12-05T04:31:07.914Z",
+        "modo": "automatica"
+      }
+    }
+  }
+}
