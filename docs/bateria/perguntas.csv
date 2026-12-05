@@ -2,7 +2,7 @@
 S01;simples;Quantos clientes ativos existem?;clientes;nao;SQL
 S02;simples;Quantos clientes existem em cada estado (UF)?;clientes;nao;SQL
 S03;simples;Liste o nome e o preço de venda dos produtos inativos.;produtos;nao;SQL
-S04;simples;Quais fornecedores ficam em SP?;fornecedores;nao;SQL
+S04;simples;Quais fornecedores ficam na UF de SP?;fornecedores;nao;SQL
 S05;simples;Quantos pedidos de venda foram cancelados?;pedidos_venda;nao;SQL
 S06;simples;Quantos vendedores ativos a empresa tem?;funcionarios;nao;SQL
 S07;simples;Liste os produtos com preço de venda acima de 500 reais.;produtos;nao;SQL
