@@ -214,7 +214,3 @@ Diretrizes: registre pergunta, esquema necessário, consulta de referência revi
 ## Contexto acadêmico
 
 O projeto investiga a viabilidade de utilizar um modelo especializado em Text-to-SQL para apoiar a recuperação de informações em bases relacionais de um ambiente corporativo. A avaliação deve considerar a qualidade das consultas e preservar a confidencialidade dos esquemas e dados empresariais.
-
-## Orientações para agentes de IA
-
-O arquivo [`AGENTS.md`](AGENTS.md) contém instruções para agentes que trabalham neste repositório: inspeção inicial, implementação, depuração, segurança de SQL, avaliação acadêmica e comunicação dos resultados. Leia o `AGENTS.md` antes de iniciar uma tarefa de desenvolvimento.
