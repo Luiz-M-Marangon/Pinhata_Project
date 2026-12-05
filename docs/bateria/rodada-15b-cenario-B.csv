@@ -156,3 +156,14 @@ ORDER BY num_clients DESC;"
 2026-12-04T01:26:28.813Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos clientes ativos existem?;categorias_produto, clientes;"categorias_produto(id, nome, ativo); clientes(id, nome_razao_social, tipo_pessoa, cpf_cnpj, email, telefone, cidade, uf, limite_credito, data_cadastro, ativo)";automatica;0;4427;5;ok;ok;;ok;1;;nao;ok;;;Semântica correta;"SELECT count(*)
 FROM   clientes
 WHERE  ativo = true;"
+2026-12-05T04:30:36.576Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;departamentos;departamentos(id, nome, centro_custo, ativo);automatica;0;15561;14;ok;erro;"Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema. Posição: linha 2, coluna 6, perto de ""empresas"". (detalhe: relação ""empresas"" não existe)";;;;nao;;;;Erro de sintaxe (banco recusou);"SELECT sum(empresas.lucro_liquido) AS lucro_liquido
+FROM empresas
+WHERE empresas.ano_fundacao > 2025
+  AND empresas.impostos_retidos = false;";
+2026-12-05T04:33:05.110Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual foi o custo de frete de cada entrega em 2025?;departamentos, pedidos_compra;"departamentos(id, nome, centro_custo, ativo); pedidos_compra(id, fornecedor_id, comprador_id, data_pedido, data_previsao_entrega, data_recebimento, status)";automatica;0;49526;9;ok;erro;"Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema. Posição: linha 7, coluna 3, perto de ""frete"". (detalhe: relação ""empresas"" não existe)";;;;nao;;;;Erro de sintaxe (banco recusou);"SELECT pedidos_compra.id,
+       pedidos_compra.data_pedido,
+       pedidos_compra.data_previsao_entrega,
+       pedidos_compra.data_recebimento,
+       pedidos_compra.status,
+       departamentos.centro_custo
+FROM   pedidos_compra join frete;";
