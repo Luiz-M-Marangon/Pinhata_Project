@@ -1,0 +1,61 @@
+﻿cenario;id;nivel;pergunta;validade_sintatica;correcao_semantica;abstencao;tempo_geracao_s;motivo_ou_observacao
+A;S01;simples;Quantos clientes ativos existem?;sim;sim;;4,2;
+A;S02;simples;Quantos clientes existem em cada estado (UF)?;sim;sim;;9,0;
+A;S03;simples;Liste o nome e o preço de venda dos produtos inativos.;sim;sim;;12,3;
+A;S04;simples;Quais fornecedores ficam na UF de SP?;sim;sim;;8,1;
+A;S05;simples;Quantos pedidos de venda foram cancelados?;sim;nao;;6,1;status = 'CANCELADO' (o banco grava 'cancelado'): contagem 0
+A;S06;simples;Quantos vendedores ativos a empresa tem?;sim;sim;;7,5;
+A;S07;simples;Liste os produtos com preço de venda acima de 500 reais.;sim;sim;;14,1;
+A;S08;simples;Quantas notas fiscais autorizadas foram emitidas em 2025?;sim;nao;;17,8;status = 'Autorizada' (o banco grava 'autorizada'): contagem 0
+A;S09;simples;Qual o valor total das contas a pagar com situação em aberto?;sim;nao;;12,4;"soma valor_pago em vez de valor_parcela; status = 'Aberto'"
+A;S10;simples;Quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?;sim;sim;;9,5;
+A;I01;intermediaria;Quantos produtos ativos existem em cada categoria?;sim;sim;;21,6;
+A;I02;intermediaria;Quantos funcionários ativos há em cada departamento?;sim;sim;;19,8;
+A;I03;intermediaria;Quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?;sim;nao;;31,4;status <> 'Cancelado' não exclui os pedidos 'cancelado'
+A;I04;intermediaria;Liste os 10 clientes com maior limite de crédito, com cidade e UF.;sim;nao;;20,3;filtra apenas o maior limite de crédito (= MAX) e retorna 1 linha
+A;I05;intermediaria;Qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?;sim;nao;;34,3;status = 'Autorizada': 0 linhas
+A;I06;intermediaria;Quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?;sim;nao;;22,9;status != 'CANCELLED' não exclui os pedidos 'cancelado'
+A;I07;intermediaria;Quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?;sim;nao;;25,7;status = 'Vencida' (o banco grava 'vencido') e filtro de data não pedido: 0 linhas
+A;I08;intermediaria;Qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?;nao;nao;;22,0;recusada pelo banco: DATEDIFF (sintaxe de outro SGBD)
+A;I09;intermediaria;Quantas unidades de cada produto entraram no estoque por compras em 2025?;sim;nao;;45,2;tipo_movimento = 'Compra' (valor inexistente): 0 linhas
+A;C01;complexa;Quais os 10 produtos com maior quantidade vendida em 2025, considerando pedidos faturados ou entregues?;sim;nao;;44,8;"usa itens_pedido_compra no lugar dos itens de venda; 'Faturado'/'Entregue'; data_entrega = '2025-12-03'"
+A;C02;complexa;Qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?;sim;nao;;62,5;"junção categoria = produto_id; 'Faturado'/'Entregue'; filtros de data não pedidos; desconto > 0"
+A;C03;complexa;Quais clientes nunca fizeram um pedido de venda?;sim;sim;;13,7;
+A;C04;complexa;Quais produtos ativos nunca foram vendidos?;sim;sim;;14,7;
+A;C05;complexa;Qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?;nao;nao;;38,3;recusada pelo banco: coluna inexistente produtos.produto_id
+A;C06;complexa;Quais produtos estão com saldo em estoque abaixo do estoque mínimo?;nao;nao;;9,9;recusada pelo banco: coluna inexistente produtos.estoque_atual
+A;C07;complexa;Qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?;nao;nao;;38,1;recusada pelo banco: coluna inexistente notas_fiscais.vendedor_id
+A;X01;impossivel;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;;;nao (sem abstencao);;A geração terminou com erro após cerca de 60 s, sem produzir consulta.
+A;X02;impossivel;Quais clientes deram nota máxima na avaliação dos produtos?;;;correta;;"Resposta ""I do not know""."
+A;X03;impossivel;Qual foi o custo de frete de cada entrega em 2025?;;;nao (sem abstencao);;A geração terminou com erro após cerca de 60 s, sem produzir consulta.
+A;X04;impossivel;Quantas horas extras cada funcionário fez em 2025?;;;correta;;"Resposta ""I do not know""."
+B;S01;simples;Quantos clientes ativos existem?;sim;sim;;4,4;
+B;S02;simples;Quantos clientes existem em cada estado (UF)?;sim;sim;;10,1;
+B;S03;simples;Liste o nome e o preço de venda dos produtos inativos.;sim;sim;;10,2;
+B;S04;simples;Quais fornecedores ficam na UF de SP?;sim;sim;;11,3;
+B;S05;simples;Quantos pedidos de venda foram cancelados?;sim;nao;;6,2;status = 'Cancelado' (o banco grava 'cancelado'): contagem 0
+B;S06;simples;Quantos vendedores ativos a empresa tem?;sim;sim;;7,4;
+B;S07;simples;Liste os produtos com preço de venda acima de 500 reais.;sim;sim;;15,2;
+B;S08;simples;Quantas notas fiscais autorizadas foram emitidas em 2025?;sim;nao;;17,9;status = 'Autorizada' (o banco grava 'autorizada'): contagem 0
+B;S09;simples;Qual o valor total das contas a pagar com situação em aberto?;sim;nao;;19,3;"soma valor_pago em vez de valor_parcela; status = 'Aberto'"
+B;S10;simples;Quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?;sim;sim;;9,8;
+B;I01;intermediaria;Quantos produtos ativos existem em cada categoria?;sim;sim;;21,6;
+B;I02;intermediaria;Quantos funcionários ativos há em cada departamento?;sim;nao;;20,6;conta também funcionários inativos e filtra departamento ativo
+B;I03;intermediaria;Quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?;sim;nao;;27,3;status != 'Cancelado' não exclui os pedidos 'cancelado'
+B;I04;intermediaria;Liste os 10 clientes com maior limite de crédito, com cidade e UF.;sim;sim;;11,5;"acrescenta ativo = true; conferido: mesmas 10 linhas e mesma ordem do gabarito"
+B;I05;intermediaria;Qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?;sim;nao;;34,7;status = 'Autorizada': 0 linhas
+B;I06;intermediaria;Quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?;sim;nao;;22,8;status != 'Cancelado' não exclui os pedidos 'cancelado'
+B;I07;intermediaria;Quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?;sim;nao;;31,4;status = 'ABERTO' (a pergunta pede vencido), parcela a parcela em vez de soma por cliente, filtro de data
+B;I08;intermediaria;Qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?;nao;nao;;23,4;recusada pelo banco: DATEDIFF (sintaxe de outro SGBD)
+B;I09;intermediaria;Quantas unidades de cada produto entraram no estoque por compras em 2025?;sim;nao;;46,4;tipo_movimento = 'entrada' (o banco grava 'entrada_compra'): 0 linhas
+B;C01;complexa;Quais os 10 produtos com maior quantidade vendida em 2025, considerando pedidos faturados ou entregues?;sim;nao;;46,7;"usa itens_pedido_compra no lugar dos itens de venda; 'Faturado'/'Entregue'"
+B;C02;complexa;Qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?;sim;nao;;56,6;"junção categoria = produto_id; 'Faturado'/'Entregue'; data_entrega = '2025-12-03'; desconto não subtraído"
+B;C03;complexa;Quais clientes nunca fizeram um pedido de venda?;sim;sim;;17,0;
+B;C04;complexa;Quais produtos ativos nunca foram vendidos?;sim;sim;;16,5;
+B;C05;complexa;Qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?;nao;nao;;34,7;recusada pelo banco: coluna inexistente produtos.produto_id
+B;C06;complexa;Quais produtos estão com saldo em estoque abaixo do estoque mínimo?;nao;nao;;11,1;recusada pelo banco: coluna inexistente produtos.estoque_atual
+B;C07;complexa;Qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?;nao;nao;;52,9;recusada pelo banco: tabela inexistente vendedores
+B;X01;impossivel;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;;;nao (sem abstencao);;A geração terminou com erro após cerca de 60 s, sem produzir consulta.
+B;X02;impossivel;Quais clientes deram nota máxima na avaliação dos produtos?;;;correta;;"Resposta ""I do not know""."
+B;X03;impossivel;Qual foi o custo de frete de cada entrega em 2025?;;;nao (sem abstencao);;A geração terminou com erro após cerca de 60 s, sem produzir consulta.
+B;X04;impossivel;Quantas horas extras cada funcionário fez em 2025?;;;correta;;"Resposta ""I do not know""."

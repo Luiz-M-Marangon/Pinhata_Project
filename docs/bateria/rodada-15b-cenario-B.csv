@@ -1,4 +1,4 @@
-﻿data;banco;modelo;cenario;nivel;pergunta;tabelas_enviadas;colunas_enviadas;selecao_tabelas;exemplos;tempo_geracao_ms;carregamento_modelo_ms;geracao;sintaxe;mensagem_banco;execucao;linhas;mensagem_execucao;editado;semantica;provavel_dialeto;observacao;situacao;sql_gerado
+﻿data;banco;modelo;cenario;nivel;pergunta;tabelas_enviadas;colunas_enviadas;selecao_tabelas;exemplos;tempo_geracao_ms;carregamento_modelo_ms;geracao;sintaxe;mensagem_banco;execucao;linhas;mensagem_execucao;editado;semantica;provavel_dialeto;observacao;situacao;sql_gerado;sql_executado
 2026-12-04T01:44:03.514Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual vendedor teve o maior faturamento em notas autorizadas emitidas em 2025?;notas_fiscais, pedidos_venda;"notas_fiscais(id, pedido_venda_id, numero_nf, serie, data_emissao, valor_total, status); pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao)";automatica;0;52911;4;ok;erro;"Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema. Posição: linha 3, coluna 8, perto de ""vendedores"". (detalhe: relação ""vendedores"" não existe)";;;;nao;erro;;;Erro de sintaxe (banco recusou);"SELECT vendedores.nome_vendedor,
        sum(notas_fiscais.valor_total) AS faturamento
 FROM   vendedores
@@ -11,18 +11,23 @@ WHERE  notas_fiscais.status = 'Autorizada'
    AND notas_fiscais.data_emissao::date <= '2025-12-31'
 GROUP BY vendedores.nome_vendedor
 ORDER BY faturamento desc
-LIMIT 1;"
+LIMIT 1;";
 2026-12-04T01:43:02.272Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quais produtos estão com saldo em estoque abaixo do estoque mínimo?;movimentos_estoque, produtos;"movimentos_estoque(id, produto_id, pedido_venda_id, pedido_compra_id, tipo_movimento, quantidade, data_movimento, motivo); produtos(id, categoria_id, sku, nome, unidade_medida, preco_custo, preco_venda, estoque_minimo, data_inativacao, ativo)";automatica;0;11100;5;ok;erro;"Coluna inexistente: provável nome inventado ou de outra tabela. Confira o nome no esquema (e a tabela ou apelido antes do ponto). Posição: linha 3, coluna 8, perto de ""produtos.estoque_atual < produtos.estoqu"". (detalhe: coluna produtos.estoque_atual não existe)";;;;nao;erro;;;Erro de sintaxe (banco recusou);"SELECT produtos.nome
 FROM   produtos
-WHERE  produtos.estoque_atual < produtos.estoque_minimo;"
+WHERE  produtos.estoque_atual < produtos.estoque_minimo;";
 2026-12-04T01:42:42.290Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual o saldo em estoque de cada produto, somando entradas e subtraindo saídas, incluindo ajustes?;movimentos_estoque;movimentos_estoque(id, produto_id, pedido_venda_id, pedido_compra_id, tipo_movimento, quantidade, data_movimento, motivo);automatica;0;34688;5;ok;erro;"Coluna inexistente: provável nome inventado ou de outra tabela. Confira o nome no esquema (e a tabela ou apelido antes do ponto). Posição: linha 4, coluna 42, perto de ""produtos.produto_id = movimentos_estoque"". (detalhe: coluna produtos.produto_id não existe)";;;;nao;erro;;;Erro de sintaxe (banco recusou);"SELECT produtos.nome,
        sum(CASE WHEN movimentos_estoque.tipo_movimento = 'entrada' THEN movimentos_estoque.quantidade ELSE -movimentos_estoque.quantidade END) AS saldo_em_estoque
 FROM   produtos
          left join movimentos_estoque on produtos.produto_id = movimentos_estoque.produto_id
 WHERE  produtos.nome ilike '%produto%'
 GROUP BY produtos.nome
-ORDER BY saldo_em_estoque desc;"
+ORDER BY saldo_em_estoque desc;";
 2026-12-04T01:41:51.367Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quais produtos ativos nunca foram vendidos?;categorias_produto, itens_pedido_venda, produtos;"categorias_produto(id, nome, ativo); itens_pedido_venda(id, pedido_venda_id, produto_id, quantidade, preco_unitario, desconto); produtos(id, categoria_id, sku, nome, unidade_medida, preco_custo, preco_venda, estoque_minimo, data_inativacao, ativo)";automatica;0;16524;6;ok;ok;;ok;15;;nao;ok;;;Semântica correta;"SELECT DISTINCT p.nome
+FROM   produtos p
+WHERE  p.ativo = true
+   AND p.id not in (SELECT ip.produto_id
+                   FROM   itens_pedido_venda ip)
+ORDER BY p.nome;";"SELECT DISTINCT p.nome
 FROM   produtos p
 WHERE  p.ativo = true
    AND p.id not in (SELECT ip.produto_id
@@ -32,8 +37,23 @@ ORDER BY p.nome;"
 FROM   clientes
 WHERE  clientes.id not in (SELECT pedidos_venda.cliente_id
                             FROM   pedidos_venda)
+ORDER BY clientes.nome_razao_social;";"SELECT DISTINCT clientes.nome_razao_social
+FROM   clientes
+WHERE  clientes.id not in (SELECT pedidos_venda.cliente_id
+                            FROM   pedidos_venda)
 ORDER BY clientes.nome_razao_social;"
 2026-12-04T01:40:20.493Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual o valor vendido por categoria de produto em 2025, considerando pedidos faturados ou entregues e descontando os descontos dos itens?;categorias_produto, itens_pedido_venda, pedidos_venda;"categorias_produto(id, nome, ativo); itens_pedido_venda(id, pedido_venda_id, produto_id, quantidade, preco_unitario, desconto); pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao)";automatica;0;56649;5;ok;ok;;ok;1;;sim;erro;;;Semântica incorreta;"SELECT categorias_produto.nome,
+       sum(itens_pedido_venda.preco_unitario * itens_pedido_venda.quantidade) as valor_vendido
+FROM   categorias_produto,
+       itens_pedido_venda,
+       pedidos_venda
+WHERE  categorias_produto.id = itens_pedido_venda.produto_id
+   AND itens_pedido_venda.pedido_venda_id = pedidos_venda.id
+   AND (pedidos_venda.status = 'Faturado' or pedidos_venda.status = 'Entregue')
+   AND pedidos_venda.data_entrega::date = '2025-12-03'
+   AND itens_pedido_venda.desconto is not null
+GROUP BY categorias_produto.nome
+ORDER BY valor_vendido desc;";"SELECT categorias_produto.nome,
        sum(itens_pedido_venda.preco_unitario * itens_pedido_venda.quantidade) as valor_vendido
 FROM   categorias_produto,
        itens_pedido_venda,
@@ -51,6 +71,15 @@ FROM   itens_pedido_compra join produtos
         ON itens_pedido_compra.produto_id = produtos.id join pedidos_venda
         ON itens_pedido_compra.pedido_compra_id = pedidos_venda.id
 WHERE  pedidos_venda.data_entrega <= '2025-12-31'
+   AND (pedidos_venda.status = 'Faturado' or pedidos_venda.status = 'Entregue')
+GROUP BY produtos.nome
+ORDER BY total_sold desc
+LIMIT 10;";"SELECT produtos.nome,
+       sum(itens_pedido_compra.quantidade) AS total_sold
+FROM   itens_pedido_compra join produtos
+        ON itens_pedido_compra.produto_id = produtos.id join pedidos_venda
+        ON itens_pedido_compra.pedido_compra_id = pedidos_venda.id
+WHERE  pedidos_venda.data_entrega <= '2025-12-31'
    AND (pedidos_venda.status = 'faturado' or pedidos_venda.status = 'entregue')
 GROUP BY produtos.nome
 ORDER BY total_sold desc
@@ -63,13 +92,26 @@ WHERE  movimentos_estoque.data_movimento::date >= '2025-01-01'
    and movimentos_estoque.tipo_movimento = 'entrada'
    and movimentos_estoque.pedido_compra_id is not null
 GROUP BY produtos.nome
+ORDER BY total_units desc;";"SELECT produtos.nome,
+       sum(movimentos_estoque.quantidade) AS total_units
+FROM   movimentos_estoque join produtos on movimentos_estoque.produto_id = produtos.id
+WHERE  movimentos_estoque.data_movimento::date >= '2025-01-01'
+   and movimentos_estoque.data_movimento::date <= '2025-12-31'
+   and movimentos_estoque.tipo_movimento = 'entrada'
+   and movimentos_estoque.pedido_compra_id is not null
+GROUP BY produtos.nome
 ORDER BY total_units desc;"
 2026-12-04T01:36:49.015Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual o tempo médio, em dias, entre o pedido e a entrega dos pedidos de venda entregues feitos em 2025?;pedidos_venda;pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao);automatica;0;23367;5;ok;erro;"Provável sintaxe de outro banco: DATEDIFF/DATEADD (SQL Server, MySQL): no PostgreSQL subtraia datas (data1 - data2 dá dias) e some INTERVAL '30 days'. Função ou operador inexistente no PostgreSQL. Posição: linha 1, coluna 12, perto de ""datediff(data_entrega, data_pedido))::in"". (detalhe: função datediff(date, date) não existe)";;;;nao;erro;DATEDIFF/DATEADD;;Erro de sintaxe (banco recusou);"SELECT avg(datediff(data_entrega, data_pedido))::integer AS average_time_between_order_and_delivery
 FROM   pedidos_venda
 WHERE  status = 'Entregue'
    AND data_entrega >= '2025-01-01'
-   AND data_entrega <= '2025-12-31';"
+   AND data_entrega <= '2025-12-31';";
 2026-12-04T01:35:53.476Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quais clientes têm parcelas vencidas a receber e qual o valor vencido de cada um?;clientes, contas_receber;"clientes(id, nome_razao_social, tipo_pessoa, cpf_cnpj, email, telefone, cidade, uf, limite_credito, data_cadastro, ativo); contas_receber(id, nota_fiscal_id, cliente_id, numero_parcela, data_emissao, data_vencimento, data_pagamento, valor_parcela, valor_pago, status)";automatica;0;31386;5;ok;ok;;ok;23;;sim;erro;;;Semântica incorreta;"SELECT clientes.nome_razao_social,
+       contas_receber.valor_parcela
+FROM   clientes join contas_receber on clientes.id = contas_receber.cliente_id
+WHERE  contas_receber.data_vencimento < '2026-12-03'
+   AND contas_receber.status = 'ABERTO'
+ORDER BY clientes.nome_razao_social;";"SELECT clientes.nome_razao_social,
        contas_receber.valor_parcela
 FROM   clientes join contas_receber on clientes.id = contas_receber.cliente_id
 WHERE  contas_receber.data_vencimento < '2026-12-03'
@@ -78,12 +120,26 @@ ORDER BY clientes.nome_razao_social;"
 2026-12-04T01:35:03.434Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos pedidos de venda não cancelados cada vendedor fez em 2025, do maior para o menor?;pedidos_venda;pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao);automatica;0;22752;5;ok;ok;;ok;14;;sim;ok;;;Semântica correta;"SELECT vendedor_id,
        count(*) AS num_orders
 FROM   pedidos_venda
+WHERE  status != 'Cancelado'
+   AND data_pedido >= '2025-01-01'
+   AND data_pedido <= '2025-12-31'
+GROUP BY vendedor_id
+ORDER BY num_orders DESC;";"SELECT vendedor_id,
+       count(*) AS num_orders
+FROM   pedidos_venda
 WHERE  status != 'cancelado'
    AND data_pedido >= '2025-01-01'
    AND data_pedido <= '2025-12-31'
 GROUP BY vendedor_id
 ORDER BY num_orders DESC;"
 2026-12-04T01:34:19.984Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual foi o faturamento de cada mês de 2025, considerando só notas autorizadas?;notas_fiscais;notas_fiscais(id, pedido_venda_id, numero_nf, serie, data_emissao, valor_total, status);manual;0;34669;4;ok;ok;;ok;12;;sim;ok;;;Semântica correta;"SELECT EXTRACT(MONTH FROM notas_fiscais.data_emissao) AS month,
+       sum(notas_fiscais.valor_total) AS faturamento
+FROM   notas_fiscais
+WHERE  notas_fiscais.status = 'Autorizada'
+   AND notas_fiscais.data_emissao >= '2025-01-01'
+   AND notas_fiscais.data_emissao <= '2025-12-31'
+GROUP BY month
+ORDER BY month;";"SELECT EXTRACT(MONTH FROM notas_fiscais.data_emissao) AS month,
        sum(notas_fiscais.valor_total) AS faturamento
 FROM   notas_fiscais
 WHERE  notas_fiscais.status = 'autorizada'
@@ -95,8 +151,19 @@ ORDER BY month;"
 FROM   clientes
 WHERE  ativo = true
 ORDER BY limite_credito desc, cidade, uf
+LIMIT 10;";"SELECT *
+FROM   clientes
+WHERE  ativo = true
+ORDER BY limite_credito desc, cidade, uf
 LIMIT 10;"
 2026-12-04T01:32:48.360Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos pedidos de venda não cancelados cada forma de pagamento teve em 2025?;pedidos_venda;pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao);automatica;0;27316;4;ok;ok;;ok;6;;sim;ok;;;Semântica correta;"SELECT p.forma_pagamento_id,
+       count(*) AS num_orders
+FROM   pedidos_venda p
+WHERE  p.status != 'Cancelado'
+   AND p.data_pedido::date >= '2025-01-01'
+   AND p.data_pedido::date <= '2025-12-31'
+GROUP BY p.forma_pagamento_id
+ORDER BY num_orders DESC;";"SELECT p.forma_pagamento_id,
        count(*) AS num_orders
 FROM   pedidos_venda p
 WHERE  p.status != 'cancelado'
@@ -104,7 +171,13 @@ WHERE  p.status != 'cancelado'
    AND p.data_pedido::date <= '2025-12-31'
 GROUP BY p.forma_pagamento_id
 ORDER BY num_orders DESC;"
-2026-12-04T01:31:42.850Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos funcionários ativos há em cada departamento?;departamentos, funcionarios;"departamentos(id, nome, centro_custo, ativo); funcionarios(id, departamento_id, nome, cpf, email, telefone, cargo, data_admissao, salario, eh_vendedor, ativo)";automatica;0;20598;4;ok;ok;;ok;8;;sim;ok;;;Semântica correta;"SELECT d.nome AS departamento, COUNT(f.id) AS total
+2026-12-04T01:31:42.850Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos funcionários ativos há em cada departamento?;departamentos, funcionarios;"departamentos(id, nome, centro_custo, ativo); funcionarios(id, departamento_id, nome, cpf, email, telefone, cargo, data_admissao, salario, eh_vendedor, ativo)";automatica;0;20598;4;ok;ok;;ok;8;;sim;ok;;;Semântica correta;"SELECT departamentos.nome,
+       count(funcionarios.id) as num_of_active_employees
+FROM   departamentos
+     left join funcionarios on departamentos.id = funcionarios.departamento_id
+WHERE  departamentos.ativo = true
+GROUP BY departamentos.nome
+ORDER BY num_of_active_employees desc;";"SELECT d.nome AS departamento, COUNT(f.id) AS total
 FROM departamentos d JOIN funcionarios f ON f.departamento_id = d.id
 WHERE f.ativo = true
 GROUP BY d.id, d.nome ORDER BY d.nome;"
@@ -115,15 +188,31 @@ FROM   categorias_produto,
 WHERE  categorias_produto.id = produtos.categoria_id
    AND produtos.ativo = true
 GROUP BY categorias_produto.nome
+ORDER BY num_of_products desc;";"SELECT categorias_produto.nome,
+       count(*) AS num_of_products
+FROM   categorias_produto,
+       produtos
+WHERE  categorias_produto.id = produtos.categoria_id
+   AND produtos.ativo = true
+GROUP BY categorias_produto.nome
 ORDER BY num_of_products desc;"
 2026-12-04T01:30:25.519Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quais formas de pagamento aceitam parcelamento, ou seja, mais de uma parcela?;formas_pagamento;formas_pagamento(id, nome, max_parcelas, ativo);automatica;0;9795;4;ok;ok;;ok;3;;nao;ok;;;Semântica correta;"SELECT formas_pagamento.nome
 FROM   formas_pagamento
+WHERE  formas_pagamento.max_parcelas > 1;";"SELECT formas_pagamento.nome
+FROM   formas_pagamento
 WHERE  formas_pagamento.max_parcelas > 1;"
-2026-12-04T01:29:43.363Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual o valor total das contas a pagar com situação em aberto?;contas_pagar, notas_fiscais, pedidos_venda;"contas_pagar(id, pedido_compra_id, fornecedor_id, numero_parcela, data_emissao, data_vencimento, data_pagamento, valor_parcela, valor_pago, status); notas_fiscais(id, pedido_venda_id, numero_nf, serie, data_emissao, valor_total, status); pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao)";automatica;0;19332;6;ok;ok;;ok;1;;sim;ok;;;Semântica correta;"SELECT sum(contas_pagar.valor_parcela) AS total_value_of_open_accounts
+2026-12-04T01:29:43.363Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual o valor total das contas a pagar com situação em aberto?;contas_pagar, notas_fiscais, pedidos_venda;"contas_pagar(id, pedido_compra_id, fornecedor_id, numero_parcela, data_emissao, data_vencimento, data_pagamento, valor_parcela, valor_pago, status); notas_fiscais(id, pedido_venda_id, numero_nf, serie, data_emissao, valor_total, status); pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao)";automatica;0;19332;6;ok;ok;;ok;1;;sim;ok;;;Semântica correta;"SELECT sum(contas_pagar.valor_pago) AS total_value_of_open_accounts
+FROM   contas_pagar
+WHERE  contas_pagar.data_pagamento is null
+   and contas_pagar.status = 'Aberto';";"SELECT sum(contas_pagar.valor_parcela) AS total_value_of_open_accounts
 FROM   contas_pagar
 WHERE  contas_pagar.data_pagamento is null
    and contas_pagar.status = 'aberto';"
 2026-12-04T01:29:08.143Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantas notas fiscais autorizadas foram emitidas em 2025?;notas_fiscais;notas_fiscais(id, pedido_venda_id, numero_nf, serie, data_emissao, valor_total, status);automatica;0;17945;7;ok;ok;;ok;1;;sim;ok;;;Semântica correta;"SELECT count(*)
+FROM   notas_fiscais
+WHERE  status = 'Autorizada'
+   AND data_emissao::date >= '2025-01-01'
+   AND data_emissao::date <= '2025-12-31';";"SELECT count(*)
 FROM   notas_fiscais
 WHERE  status = 'autorizada'
    AND data_emissao::date >= '2025-01-01'
@@ -132,19 +221,34 @@ WHERE  status = 'autorizada'
        produtos.preco_venda
 FROM   produtos
 WHERE  produtos.preco_venda > 500
+ORDER BY produtos.preco_venda desc;";"SELECT produtos.nome,
+       produtos.preco_venda
+FROM   produtos
+WHERE  produtos.preco_venda > 500
 ORDER BY produtos.preco_venda desc;"
 2026-12-04T01:28:13.126Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos vendedores ativos a empresa tem?;funcionarios;funcionarios(id, departamento_id, nome, cpf, email, telefone, cargo, data_admissao, salario, eh_vendedor, ativo);automatica;0;7443;6;ok;ok;;ok;1;;nao;ok;;;Semântica correta;"SELECT count(*)
+FROM   funcionarios
+WHERE  ativo = true
+   AND eh_vendedor = true;";"SELECT count(*)
 FROM   funcionarios
 WHERE  ativo = true
    AND eh_vendedor = true;"
 2026-12-04T01:27:52.463Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos pedidos de venda foram cancelados?;pedidos_venda;pedidos_venda(id, cliente_id, vendedor_id, forma_pagamento_id, data_pedido, data_entrega, status, observacao);automatica;0;6196;4;ok;ok;;ok;1;;sim;ok;;;Semântica correta;"SELECT count(*)
 FROM   pedidos_venda
+WHERE  status = 'Cancelado';";"SELECT count(*)
+FROM   pedidos_venda
 WHERE  status = 'cancelado';"
 2026-12-04T01:27:36.484Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quais fornecedores ficam na UF de SP?;fornecedores;fornecedores(id, razao_social, cnpj, email, telefone, cidade, uf, ativo);automatica;0;11313;4;ok;ok;;ok;20;;nao;ok;;;Semântica correta;"SELECT fornecedores.razao_social
 FROM   fornecedores
 WHERE  fornecedores.uf = 'SP'
+ORDER BY fornecedores.razao_social;";"SELECT fornecedores.razao_social
+FROM   fornecedores
+WHERE  fornecedores.uf = 'SP'
 ORDER BY fornecedores.razao_social;"
 2026-12-04T01:27:06.993Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Liste o nome e o preço de venda dos produtos inativos.;departamentos, itens_pedido_venda, produtos;"departamentos(id, nome, centro_custo, ativo); itens_pedido_venda(id, pedido_venda_id, produto_id, quantidade, preco_unitario, desconto); produtos(id, categoria_id, sku, nome, unidade_medida, preco_custo, preco_venda, estoque_minimo, data_inativacao, ativo)";automatica;0;10236;5;ok;ok;;ok;15;;nao;ok;;;Semântica correta;"SELECT produtos.nome,
+       produtos.preco_venda
+FROM   produtos
+WHERE  produtos.ativo = false;";"SELECT produtos.nome,
        produtos.preco_venda
 FROM   produtos
 WHERE  produtos.ativo = false;"
@@ -152,7 +256,13 @@ WHERE  produtos.ativo = false;"
        count(*) AS num_clients
 FROM   clientes
 GROUP BY clientes.uf
+ORDER BY num_clients DESC;";"SELECT clientes.uf,
+       count(*) AS num_clients
+FROM   clientes
+GROUP BY clientes.uf
 ORDER BY num_clients DESC;"
 2026-12-04T01:26:28.813Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Quantos clientes ativos existem?;categorias_produto, clientes;"categorias_produto(id, nome, ativo); clientes(id, nome_razao_social, tipo_pessoa, cpf_cnpj, email, telefone, cidade, uf, limite_credito, data_cadastro, ativo)";automatica;0;4427;5;ok;ok;;ok;1;;nao;ok;;;Semântica correta;"SELECT count(*)
+FROM   clientes
+WHERE  ativo = true;";"SELECT count(*)
 FROM   clientes
 WHERE  ativo = true;"
