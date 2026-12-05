@@ -1,0 +1,31 @@
+﻿data;banco;modelo;cenario;nivel;pergunta;tabelas_enviadas;colunas_enviadas;selecao_tabelas;exemplos;tempo_geracao_ms;carregamento_modelo_ms;geracao;sintaxe;mensagem_banco;execucao;linhas;mensagem_execucao;editado;semantica;provavel_dialeto;observacao;situacao;sql_gerado;sql_executado
+2026-12-05T04:33:05.110Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual foi o custo de frete de cada entrega em 2025?;departamentos, pedidos_compra;"departamentos(id, nome, centro_custo, ativo); pedidos_compra(id, fornecedor_id, comprador_id, data_pedido, data_previsao_entrega, data_recebimento, status)";automatica;0;49526;9;ok;ok;;;;;nao;;;;Sintaxe ok · aguardando revisão;"SELECT pedidos_compra.id,
+       pedidos_compra.data_pedido,
+       pedidos_compra.data_previsao_entrega,
+       pedidos_compra.data_recebimento,
+       pedidos_compra.status,
+       departamentos.centro_custo
+FROM   pedidos_compra join departamentos on pedidos_compra.fornecedor_id = departamentos.id
+WHERE  pedidos_compra.data_recebimento >= '2025-01-01'
+   AND pedidos_compra.data_recebimento <= '2025-12-31'
+   AND pedidos_compra.status = 'Entregue'
+ORDER BY pedidos_compra.id;";
+2026-12-05T04:31:57.326Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;A;;Qual foi o custo de frete de cada entrega em 2025?;departamentos, pedidos_compra;"departamentos(id, nome, centro_custo, ativo); pedidos_compra(id, fornecedor_id, comprador_id, data_pedido, data_previsao_entrega, data_recebimento, status)";automatica;0;49411;6;ok;ok;;;;;nao;;;;Sintaxe ok · aguardando revisão;"SELECT pedidos_compra.id,
+       pedidos_compra.data_pedido,
+       pedidos_compra.data_previsao_entrega,
+       pedidos_compra.data_recebimento,
+       pedidos_compra.status,
+       departamentos.centro_custo
+FROM   pedidos_compra join departamentos on pedidos_compra.fornecedor_id = departamentos.id
+WHERE  pedidos_compra.data_recebimento >= '2025-01-01'
+   AND pedidos_compra.data_recebimento <= '2025-12-31'
+   AND pedidos_compra.status = 'Entregue'
+ORDER BY pedidos_compra.id;";
+2026-12-05T04:31:03.060Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;A;;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;departamentos;departamentos(id, nome, centro_custo, ativo);automatica;0;16893;5;ok;erro;"Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema. Posição: linha 2, coluna 8, perto de ""empresas"". (detalhe: relação ""empresas"" não existe)";;;;nao;;;;Erro de sintaxe (banco recusou);"SELECT sum(empresas.lucro_liquido) AS lucro_liquido
+FROM   empresas
+WHERE  empresas.ano_fundacao > 2025
+   AND empresas.impostos_retidos = false;";
+2026-12-05T04:30:36.576Z;localhost:5433/erp_tcc/erp;sqlcoder:15b;B;;Qual foi o lucro líquido da empresa em 2025, depois dos impostos?;departamentos;departamentos(id, nome, centro_custo, ativo);automatica;0;15561;14;ok;erro;"Tabela inexistente no banco: provável nome inventado pelo modelo. Use só as tabelas do esquema. Posição: linha 2, coluna 6, perto de ""empresas"". (detalhe: relação ""empresas"" não existe)";;;;nao;;;;Erro de sintaxe (banco recusou);"SELECT sum(empresas.lucro_liquido) AS lucro_liquido
+FROM empresas
+WHERE empresas.ano_fundacao > 2025
+  AND empresas.impostos_retidos = false;";
